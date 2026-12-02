@@ -16,7 +16,7 @@ export interface HasUnsavedChanges {
  * (fit-confirm-dialog preko DialogHelperService). "Da" → napušta stranicu, "Ne" → ostaje.
  *
  * Ruta:
- *   { path: 'orders/:id/edit', component: OrderEditComponent, canDeactivate: [unsavedChangesGuard] }
+ *   { path: 'profile', component: ProfileComponent, canDeactivate: [unsavedChangesGuard] }
  *
  * Guard pokriva navigaciju UNUTAR aplikacije (link, back dugme browsera). Zatvaranje taba ili
  * refresh hvata komponenta preko 'window:beforeunload' (vidi OrderEditComponent).
