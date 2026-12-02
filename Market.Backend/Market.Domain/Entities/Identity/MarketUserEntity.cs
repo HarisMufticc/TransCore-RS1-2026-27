@@ -1,6 +1,9 @@
-﻿// MarketUserEntity.cs
+// MarketUserEntity.cs
 using Market.Domain.Common;
-using Market.Domain.Entities.Catalog;
+using Market.Domain.Entities.Notifications;
+using Market.Domain.Entities.Settings;
+using Market.Domain.Entities.Transport;
+using Market.Domain.Enums;
 
 namespace Market.Domain.Entities.Identity;
 
@@ -21,6 +24,18 @@ public sealed class MarketUserEntity : BaseEntity
     /// </summary>
     public string? City { get; set; }
 
+    public UserRole? Role { get; set; }
+
+    public DriverEntity? DriverProfile { get; set; }
+
+    public UserSettingsEntity? Settings { get; set; }
+
+    public IReadOnlyCollection<NotificationEntity> Notifications
+    {
+        get;
+        private set;
+    } = new List<NotificationEntity>();
+
     public bool IsAdmin { get; set; }
     public bool IsManager { get; set; }
     public bool IsEmployee { get; set; }
@@ -28,8 +43,6 @@ public sealed class MarketUserEntity : BaseEntity
     public bool IsEnabled { get; set; } = true; // New accounts are enabled unless explicitly disabled
     public ICollection<RefreshTokenEntity> RefreshTokens { get; private set; } = new List<RefreshTokenEntity>();
 
-    // Many-to-many: User's favorite products
-    public ICollection<UserProductFavoriteEntity> FavoriteProducts { get; private set; } = new List<UserProductFavoriteEntity>();
 
     /// <summary>
     /// Single source of truth for technical/business constraints.

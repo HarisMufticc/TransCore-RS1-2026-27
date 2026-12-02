@@ -10,7 +10,7 @@ import { environment } from '../../../../environments/environment';
  *     <mat-icon>inventory_2</mat-icon>   <!-- placeholder -->
  *   }
  *
- * Backend vraća npr. "/uploads/products/{guid}.webp", a slike servira sa svoje adrese
+ * Backend vraća npr. "/uploads/files/{guid}.webp", a slike servira sa svoje adrese
  * (u developmentu https://localhost:7100), ne sa adrese Angular aplikacije.
  * Apsolutni URL (http/https) se vraća nepromijenjen; null/prazno → null.
  */

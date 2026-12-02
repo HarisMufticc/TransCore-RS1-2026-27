@@ -1,9 +1,6 @@
 import { Component } from '@angular/core';
 
-/**
- * Layout klijentskog dijela (/client/...): isti header kao javni dio + stranica.
- * Nove stranice za kupce dodaj kao children u client-routing-module.ts.
- */
+/** Layout for authenticated account pages. */
 @Component({
   selector: 'app-client-layout',
   standalone: false,

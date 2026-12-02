@@ -22,10 +22,10 @@ const routes: Routes = [
     loadChildren: () =>
       import('./modules/client/client-module').then(m => m.ClientModule)
   },
+  { path: '', redirectTo: 'auth/login', pathMatch: 'full' },
   {
     path: '',
-    loadChildren: () =>
-      import('./modules/public/public-module').then(m => m.PublicModule)
+    loadChildren: () => import('./modules/public/public-module').then(m => m.PublicModule)
   },
   // fallback 404
   { path: '**', redirectTo: '' }

@@ -11,8 +11,8 @@ public interface IFileStorage
 {
     /// <summary>
     /// Saves <paramref name="content"/> as a new file with a random name in <paramref name="folder"/>
-    /// (relative to the uploads root, e.g. "products") and returns its relative URL,
-    /// e.g. <c>/uploads/products/3f2a…9c.webp</c>.
+    /// (relative to the uploads root, e.g. "files") and returns its relative URL,
+    /// e.g. <c>/uploads/files/3f2a…9c.webp</c>.
     /// </summary>
     /// <param name="content">File content.</param>
     /// <param name="folder">Sub-folder of the uploads root (letters, digits and '-' only).</param>

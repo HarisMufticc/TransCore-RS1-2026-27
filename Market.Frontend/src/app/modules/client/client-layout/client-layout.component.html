@@ -1,5 +1,10 @@
 <div class="client-shell">
-  <app-store-header />
+  <nav aria-label="Account">
+    <a mat-button routerLink="/client/profile">{{ 'ADMIN_PANEL.MENU.MY_PROFILE' | translate }}</a>
+    <a mat-button routerLink="/auth/logout">{{ 'ADMIN_PANEL.MENU.LOGOUT' | translate }}</a>
+    <a mat-button routerLink="/converter">{{ 'PUBLIC.NAV.CONVERTER' | translate }}</a>
+    <app-currency-selector />
+  </nav>
 
   <main class="client-content">
     <router-outlet></router-outlet>

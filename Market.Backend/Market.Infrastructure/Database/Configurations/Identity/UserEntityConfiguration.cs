@@ -4,7 +4,8 @@ public sealed class UserEntityConfiguration : IEntityTypeConfiguration<MarketUse
 {
     public void Configure(EntityTypeBuilder<MarketUserEntity> b)
     {
-        b.ToTable("Users");
+        b.ToTable("Users", table =>
+            table.HasCheckConstraint("CK_Users_Role", "[Role] IS NULL OR [Role] IN (1, 2, 3)"));
 
         b.HasKey(x => x.Id);
 
@@ -35,6 +36,10 @@ public sealed class UserEntityConfiguration : IEntityTypeConfiguration<MarketUse
 
         b.Property(x => x.City)
             .HasMaxLength(MarketUserEntity.Constraints.CityMaxLength);
+
+        b.Property(x => x.Role)
+            .HasConversion<int>()
+            .IsRequired(false);
 
         // Roles
         b.Property(x => x.IsAdmin)
