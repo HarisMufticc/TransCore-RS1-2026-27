@@ -115,22 +115,22 @@ export function getErrorMessage(error: HttpErrorResponse): string {
   // Fallback to generic messages based on status code
   switch (error.status) {
     case 0:
-      return 'Unable to connect to server. Please check your internet connection.';
+      return 'Nije moguće povezivanje sa serverom. Provjerite internet vezu.';
     case 400:
-      return 'Invalid request. Please check your input.';
+      return 'Zahtjev nije ispravan. Provjerite unesene podatke.';
     case 401:
-      return 'Unauthorized. Please log in again.';
+      return 'Sesija nije važeća. Prijavite se ponovo.';
     case 403:
-      return 'You do not have permission to perform this action.';
+      return 'Nemate ovlaštenje za ovu radnju.';
     case 404:
-      return 'The requested resource was not found.';
+      return 'Traženi podatak nije pronađen.';
     case 409:
-      return 'Conflict. The operation cannot be completed.';
+      return 'Izmjenu nije moguće sačuvati zbog konflikta podataka.';
     case 500:
-      return 'Server error. Please try again later.';
+      return 'Greška servera. Pokušajte ponovo kasnije.';
     case 503:
-      return 'Service temporarily unavailable. Please try again later.';
+      return 'Usluga trenutno nije dostupna. Pokušajte kasnije.';
     default:
-      return `An error occurred: ${error.statusText || 'Unknown error'}`;
+      return 'Došlo je do neočekivane greške. Pokušajte ponovo.';
   }
 }

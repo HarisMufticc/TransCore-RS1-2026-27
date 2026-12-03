@@ -1,3 +1,4 @@
+import { USER_ROLE_LABELS } from '../../../core/services/auth/user-role';
 import { Component, inject } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { AuthFacadeService } from '../../../core/services/auth/auth-facade.service';
@@ -12,6 +13,7 @@ export class AdminLayoutComponent {
   private translate = inject(TranslateService);
   auth = inject(AuthFacadeService);
 
+  readonly roleLabels = USER_ROLE_LABELS;
   currentLang: string;
 
   languages = [
