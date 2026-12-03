@@ -1,15 +1,45 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
+
 import { ClientLayoutComponent } from './client-layout/client-layout.component';
 import { MyProfileComponent } from '../account/my-profile/my-profile.component';
+import { ClientsComponent } from '../clients/clients.component';
 
-const routes: Routes = [{
-  path: '', component: ClientLayoutComponent,
-  children: [
-    { path: 'profile', component: MyProfileComponent },
-    { path: '', redirectTo: 'profile', pathMatch: 'full' }
+import { UserRole } from '../../core/services/auth/user-role';
+import { myAuthData } from '../../core/guards/my-auth-guard';
+
+const routes: Routes = [
+  {
+    path: '',
+    component: ClientLayoutComponent,
+    children: [
+      {
+        path: 'clients',
+        component: ClientsComponent,
+        data: myAuthData({
+          requireAuth: true,
+          roles: [UserRole.Dispatcher]
+        })
+      },
+      {
+        path: 'profile',
+        component: MyProfileComponent
+      },
+      {
+        path: '',
+        redirectTo: 'profile',
+        pathMatch: 'full'
+      }
+    ]
+  }
+];
+
+@NgModule({
+  imports: [
+    RouterModule.forChild(routes)
+  ],
+  exports: [
+    RouterModule
   ]
-}];
-
-@NgModule({ imports: [RouterModule.forChild(routes)], exports: [RouterModule] })
+})
 export class ClientRoutingModule {}
