@@ -9,76 +9,101 @@ using Market.Shared.Constants;
 namespace Market.API.Controllers;
 
 /// <summary>
-/// Currencies and exchange rates. Prices and orders stay in KM (BAM); conversion is for display only.
+/// Provides currency conversion and exchange rate management.
+/// BAM is the base currency used for transport operations.
 /// </summary>
 [ApiController]
 [Route("[controller]")]
 public class CurrenciesController(ISender sender) : ControllerBase
 {
     /// <summary>
-    /// Enabled currencies with the rate valid now (base currency first).
+    /// Returns enabled currencies with their currently valid exchange rates.
     /// </summary>
     [HttpGet]
     [AllowAnonymous]
-    public async Task<List<ListCurrenciesQueryDto>> List(CancellationToken ct)
+    public async Task<List<ListCurrenciesQueryDto>> List(
+        CancellationToken ct)
     {
-        var result = await sender.Send(new ListCurrenciesQuery(), ct);
+        var result = await sender.Send(
+            new ListCurrenciesQuery(), ct);
+
         return result;
     }
 
     /// <summary>
-    /// Converts an amount, e.g. <c>GET /Currencies/convert?amount=100&amp;from=EUR&amp;to=BAM</c>
-    /// (optional <c>atUtc</c> uses the rates valid at that moment).
+    /// Converts an amount between two supported currencies.
     /// </summary>
     [HttpGet("convert")]
     [AllowAnonymous]
-    public async Task<ConvertCurrencyQueryDto> Convert([FromQuery] ConvertCurrencyQuery query, CancellationToken ct)
+    public async Task<ConvertCurrencyQueryDto> Convert(
+        [FromQuery] ConvertCurrencyQuery query,
+        CancellationToken ct)
     {
         var result = await sender.Send(query, ct);
+
         return result;
     }
 
     /// <summary>
-    /// Exchange rate history, newest first (optional filter <c>currencyCode</c>).
+    /// Returns a paginated exchange rate history.
+    /// Only the owner can access exchange rate administration.
     /// </summary>
     [HttpGet("rates")]
-    [Authorize(Policy = PolicyNames.Admin)]
-    public async Task<PageResult<ListExchangeRatesQueryDto>> ListRates([FromQuery] ListExchangeRatesQuery query, CancellationToken ct)
+    [Authorize(Policy = PolicyNames.Owner)]
+    public async Task<PageResult<ListExchangeRatesQueryDto>> ListRates(
+        [FromQuery] ListExchangeRatesQuery query,
+        CancellationToken ct)
     {
         var result = await sender.Send(query, ct);
+
         return result;
     }
 
     /// <summary>
-    /// Adds a new rate (rates are not edited; a newer rate replaces the old one from its date).
+    /// Creates a new exchange rate without modifying historical rates.
     /// </summary>
     [HttpPost("rates")]
-    [Authorize(Policy = PolicyNames.Admin)]
-    public async Task<ActionResult<int>> CreateRate(CreateExchangeRateCommand command, CancellationToken ct)
+    [Authorize(Policy = PolicyNames.Owner)]
+    public async Task<ActionResult<int>> CreateRate(
+        CreateExchangeRateCommand command,
+        CancellationToken ct)
     {
         int id = await sender.Send(command, ct);
 
-        // There is no "get rate by id" endpoint, so the response has no Location header.
-        return StatusCode(StatusCodes.Status201Created, new { id });
-    }
-
-    [HttpDelete("rates/{id:int}")]
-    [Authorize(Policy = PolicyNames.Admin)]
-    public async Task DeleteRate(int id, CancellationToken ct)
-    {
-        await sender.Send(new DeleteExchangeRateCommand { Id = id }, ct);
-        // no return -> 204 No Content
+        // Return the identifier of the newly created exchange rate.
+        return StatusCode(
+            StatusCodes.Status201Created,
+            new { id });
     }
 
     /// <summary>
-    /// Downloads the latest rates from the configured provider ("ExchangeRates:Provider").
-    /// Returns 409 while the provider is "None" (default).
+    /// Soft-deletes an existing exchange rate.
+    /// </summary>
+    [HttpDelete("rates/{id:int}")]
+    [Authorize(Policy = PolicyNames.Owner)]
+    public async Task DeleteRate(
+        int id,
+        CancellationToken ct)
+    {
+        await sender.Send(
+            new DeleteExchangeRateCommand
+            {
+                Id = id
+            },
+            ct);
+    }
+
+    /// <summary>
+    /// Retrieves the latest exchange rates from the configured provider.
     /// </summary>
     [HttpPost("rates/refresh")]
-    [Authorize(Policy = PolicyNames.Admin)]
-    public async Task<RefreshExchangeRatesCommandDto> RefreshRates(CancellationToken ct)
+    [Authorize(Policy = PolicyNames.Owner)]
+    public async Task<RefreshExchangeRatesCommandDto> RefreshRates(
+        CancellationToken ct)
     {
-        var result = await sender.Send(new RefreshExchangeRatesCommand(), ct);
+        var result = await sender.Send(
+            new RefreshExchangeRatesCommand(), ct);
+
         return result;
     }
 }

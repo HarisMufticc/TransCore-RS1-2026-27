@@ -65,7 +65,7 @@ public class CurrenciesIntegrationTests
     public async Task Post_RefreshRates_ProviderNone_ShouldReturnConflict()
     {
         // Arrange: appsettings.json has "ExchangeRates:Provider": "None", so no network call is made
-        var client = await _factory.GetAuthenticatedClientAsync(); // admin
+        var client = await _factory.GetAuthenticatedClientAsync(); // owner
 
         // Act
         var response = await client.PostAsync("/Currencies/rates/refresh", null);
@@ -85,7 +85,7 @@ public class CurrenciesIntegrationTests
     public async Task Post_Rate_CurrencyCode_IsCheckedByValidatorOrHandler(string code, HttpStatusCode expected)
     {
         // Arrange
-        var client = await _factory.GetAuthenticatedClientAsync(); // admin
+        var client = await _factory.GetAuthenticatedClientAsync(); // owner
 
         // Act
         var response = await client.PostAsJsonAsync("/Currencies/rates",

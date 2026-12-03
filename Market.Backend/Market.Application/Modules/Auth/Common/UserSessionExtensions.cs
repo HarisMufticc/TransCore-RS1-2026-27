@@ -1,15 +1,13 @@
 namespace Market.Application.Modules.Auth.Common;
 
 /// <summary>
-/// Session steps shared by the auth handlers. A "session" is one refresh token (one logged-in device/browser).
-/// Neither method saves: the handler calls <c>SaveChangesAsync</c> once, together with its other changes.
+/// Provides shared operations for creating and revoking user sessions.
 /// </summary>
 public static class UserSessionExtensions
 {
     /// <summary>
-    /// Issues a new access/refresh token pair for <paramref name="user"/> and adds the refresh token
-    /// (its HASH only) to the context. Used by login, refresh, register and change password.
-    /// The user must already have an Id (a new user is saved first), because the access token contains it.
+    /// Creates an access and refresh token pair and adds
+    /// the refresh token hash to the database context.
     /// </summary>
     public static JwtTokenPair StartSession(
         this IAppDbContext ctx,
@@ -17,29 +15,30 @@ public static class UserSessionExtensions
         MarketUserEntity user,
         string? fingerprint = null)
     {
+        // Generate a new access and refresh token pair.
         var tokens = jwt.IssueTokens(user);
 
+        // Store only the refresh token hash and its session metadata.
         ctx.RefreshTokens.Add(new RefreshTokenEntity
         {
             TokenHash = tokens.RefreshTokenHash,
+
             ExpiresAtUtc = tokens.RefreshTokenExpiresAtUtc,
+
             UserId = user.Id,
-            Fingerprint = fingerprint
+
+            Fingerprint = fingerprint,
+
+            // Bind the refresh token to the current user session version.
+            TokenVersion = user.TokenVersion
         });
 
         return tokens;
     }
 
     /// <summary>
-    /// Logs the user out everywhere: every active refresh token is revoked, and <c>TokenVersion</c> is incremented,
-    /// so already issued access tokens are rejected too (the "ver" claim is checked on every request,
-    /// see Market.API DependencyInjection). Used by password change/reset and by refresh token reuse detection.
-    /// <para>
-    /// The tokens are also deleted (soft delete), not only revoked. RefreshTokenCommandHandler treats a REVOKED token
-    /// that comes back as stolen and closes all sessions again. After a password change, the user's other devices still
-    /// have their old tokens and will try them: they must simply get 401, and must not close the new session
-    /// of the device on which the password was changed.
-    /// </para>
+    /// Revokes all active user sessions and invalidates
+    /// previously issued access tokens.
     /// </summary>
     public static async Task RevokeAllSessionsAsync(
         this IAppDbContext ctx,
@@ -47,18 +46,25 @@ public static class UserSessionExtensions
         DateTime nowUtc,
         CancellationToken ct)
     {
+        // Retrieve all active refresh tokens belonging to the user.
         var activeTokens = await ctx.RefreshTokens
-            .Where(x => x.UserId == user.Id && !x.IsRevoked)
+            .Where(x =>
+                x.UserId == user.Id
+                && !x.IsRevoked)
             .ToListAsync(ct);
 
+        // Mark every active refresh token as revoked.
         foreach (var token in activeTokens)
         {
             token.IsRevoked = true;
             token.RevokedAtUtc = nowUtc;
         }
 
+        // Soft-delete intentionally revoked sessions to prevent
+        // them from triggering refresh token reuse detection.
         ctx.RefreshTokens.RemoveRange(activeTokens);
 
+        // Invalidate all previously issued access and refresh tokens.
         user.TokenVersion++;
     }
 }

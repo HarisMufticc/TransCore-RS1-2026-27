@@ -9,7 +9,7 @@ public sealed class UserEntityConfiguration : IEntityTypeConfiguration<MarketUse
 
         b.HasKey(x => x.Id);
 
-        // RegisterCommandHandler checks the email first and returns 409; this index is the last guard.
+        // User management checks the email first and returns 409; this index is the last guard.
         // Unique only among non-deleted users: a soft-deleted user keeps its row,
         // and without the filter its email could never be registered again.
         b.HasIndex(x => x.Email)
@@ -52,8 +52,10 @@ public sealed class UserEntityConfiguration : IEntityTypeConfiguration<MarketUse
         // CLR default (false) when the column has a database default, so "false" could never be saved -
         // the database would silently store "true". Defaults belong in the entity (IsEnabled = true).
 
+        // Detect concurrent updates to the user's session version.
         b.Property(x => x.TokenVersion)
-            .HasDefaultValue(0);
+            .HasDefaultValue(0)
+            .IsConcurrencyToken();
 
         // Navigation
         b.HasMany(x => x.RefreshTokens)

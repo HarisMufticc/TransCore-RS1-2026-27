@@ -3,7 +3,6 @@ using Market.Application.Modules.Auth.Commands.ForgotPassword;
 using Market.Application.Modules.Auth.Commands.Login;
 using Market.Application.Modules.Auth.Commands.Logout;
 using Market.Application.Modules.Auth.Commands.Refresh;
-using Market.Application.Modules.Auth.Commands.Register;
 using Market.Application.Modules.Auth.Commands.ResetPassword;
 using Market.Application.Modules.Auth.Commands.UpdateMe;
 using Market.Application.Modules.Auth.Queries.GetMe;
@@ -11,93 +10,90 @@ using Market.Shared.Dtos;
 
 namespace Market.API.Controllers;
 
+/// <summary>
+/// Handles user authentication, session management
+/// and personal account operations.
+/// </summary>
 [ApiController]
 [Route("api/auth")]
 public sealed class AuthController(IMediator mediator) : ControllerBase
 {
     /// <summary>
-    /// Login with email and password. Wrong email, wrong password and a disabled account
-    /// all return the same 401 response.
+    /// Authenticates an existing user and returns
+    /// a new access and refresh token pair.
     /// </summary>
     [HttpPost("login")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(LoginCommandDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ErrorDto), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ErrorDto), StatusCodes.Status401Unauthorized)]
-    public async Task<ActionResult<LoginCommandDto>> Login([FromBody] LoginCommand command, CancellationToken ct)
+    public async Task<ActionResult<LoginCommandDto>> Login(
+        [FromBody] LoginCommand command,
+        CancellationToken ct)
     {
         return Ok(await mediator.Send(command, ct));
     }
 
     /// <summary>
-    /// Exchanges a refresh token for a new access/refresh pair (the old refresh token is revoked).
-    /// Any invalid, expired, revoked or reused token returns 401.
+    /// Exchanges a valid refresh token for a new token pair.
     /// </summary>
     [HttpPost("refresh")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(RefreshTokenCommandDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ErrorDto), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ErrorDto), StatusCodes.Status401Unauthorized)]
-    public async Task<ActionResult<RefreshTokenCommandDto>> Refresh([FromBody] RefreshTokenCommand command, CancellationToken ct)
+    public async Task<ActionResult<RefreshTokenCommandDto>> Refresh(
+        [FromBody] RefreshTokenCommand command,
+        CancellationToken ct)
     {
         return Ok(await mediator.Send(command, ct));
     }
 
     /// <summary>
-    /// Revokes the refresh token (idempotent).
+    /// Revokes the supplied refresh token and ends the user session.
     /// </summary>
-    [AllowAnonymous]
     [HttpPost("logout")]
+    [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    public async Task Logout([FromBody] LogoutCommand command, CancellationToken ct)
+    public async Task Logout(
+        [FromBody] LogoutCommand command,
+        CancellationToken ct)
     {
         await mediator.Send(command, ct);
     }
 
     /// <summary>
-    /// Registers a new customer account and logs it in (201 + tokens, same shape as login).
-    /// An email that is already registered returns 400 with a field error on "email".
-    /// </summary>
-    [HttpPost("register")]
-    [AllowAnonymous]
-    [ProducesResponseType(typeof(RegisterCommandDto), StatusCodes.Status201Created)]
-    [ProducesResponseType(typeof(ErrorDto), StatusCodes.Status400BadRequest)]
-    public async Task<ActionResult<RegisterCommandDto>> Register([FromBody] RegisterCommand command, CancellationToken ct)
-    {
-        var tokens = await mediator.Send(command, ct);
-
-        // 201 Created; the Location header points to the profile of the new user (GET api/auth/me)
-        return CreatedAtAction(nameof(GetMe), tokens);
-    }
-
-    /// <summary>
-    /// Sends a link for setting a new password, if an enabled account with this email exists.
-    /// Always 204, so the response does not reveal which emails are registered.
+    /// Initiates password recovery for an existing enabled account.
+    /// Returns the same response regardless of whether the email exists.
     /// </summary>
     [HttpPost("forgot-password")]
     [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ErrorDto), StatusCodes.Status400BadRequest)]
-    public async Task ForgotPassword([FromBody] ForgotPasswordCommand command, CancellationToken ct)
+    public async Task ForgotPassword(
+        [FromBody] ForgotPasswordCommand command,
+        CancellationToken ct)
     {
         await mediator.Send(command, ct);
     }
 
     /// <summary>
-    /// Sets a new password with the token from the email and logs the user out on every device.
-    /// An invalid, expired or already used token returns 400 with a field error on "token".
+    /// Resets the user's password using a valid recovery token
+    /// and invalidates existing sessions.
     /// </summary>
     [HttpPost("reset-password")]
     [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ErrorDto), StatusCodes.Status400BadRequest)]
-    public async Task ResetPassword([FromBody] ResetPasswordCommand command, CancellationToken ct)
+    public async Task ResetPassword(
+        [FromBody] ResetPasswordCommand command,
+        CancellationToken ct)
     {
         await mediator.Send(command, ct);
     }
 
     /// <summary>
-    /// Profile of the logged-in user.
+    /// Returns the profile of the currently authenticated user.
     /// </summary>
     [HttpGet("me")]
     [ProducesResponseType(typeof(GetMeQueryDto), StatusCodes.Status200OK)]
@@ -108,27 +104,31 @@ public sealed class AuthController(IMediator mediator) : ControllerBase
     }
 
     /// <summary>
-    /// Changes first name, last name, address and city of the logged-in user (not the email).
+    /// Updates the authenticated user's personal information.
+    /// Email, role and account status cannot be modified here.
     /// </summary>
     [HttpPut("me")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ErrorDto), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task UpdateMe([FromBody] UpdateMeCommand command, CancellationToken ct)
+    public async Task UpdateMe(
+        [FromBody] UpdateMeCommand command,
+        CancellationToken ct)
     {
         await mediator.Send(command, ct);
     }
 
     /// <summary>
-    /// Changes the password of the logged-in user. Other devices are logged out;
-    /// this client continues with the new tokens from the response.
-    /// A wrong current password returns 400 with a field error on "currentPassword".
+    /// Changes the authenticated user's password,
+    /// revokes previous sessions and returns a new token pair.
     /// </summary>
     [HttpPost("change-password")]
     [ProducesResponseType(typeof(ChangePasswordCommandDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ErrorDto), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<ActionResult<ChangePasswordCommandDto>> ChangePassword([FromBody] ChangePasswordCommand command, CancellationToken ct)
+    public async Task<ActionResult<ChangePasswordCommandDto>> ChangePassword(
+        [FromBody] ChangePasswordCommand command,
+        CancellationToken ct)
     {
         return Ok(await mediator.Send(command, ct));
     }

@@ -1,5 +1,6 @@
 using Market.Application.Modules.Auth.Commands.ChangePassword;
-using Market.Application.Modules.Auth.Commands.Register;
+using Market.Application.Modules.Auth.Commands.Login;
+using Market.Domain.Enums;
 using Market.Application.Modules.Auth.Queries.GetMe;
 using Market.Shared.Dtos;
 using System.Net;
@@ -11,8 +12,8 @@ using System.Web;
 namespace Market.Tests.AuthTests.IntegrationTests;
 
 /// <summary>
-/// Register, forgot/reset password, profile (me) and change password.
-/// Every test registers its own user (random email), so the seeded accounts and their cached tokens
+/// Employee creation/login, forgot/reset password, profile and change password.
+/// Every test creates its own employee (random email), so the test owner and cached tokens
 /// in <see cref="CustomWebApplicationFactory{TProgram}"/> are never logged out by a password change.
 /// </summary>
 [Collection(IntegrationTestCollection.Name)]
@@ -38,23 +39,29 @@ public class AccountIntegrationTests
     }
 
     /// <summary>
-    /// Registers a new customer with <see cref="Password"/> and returns its email and tokens.
+    /// Creates an employee through the owner API, then logs in with the new account.
     /// </summary>
-    private async Task<(string Email, RegisterCommandDto Tokens)> RegisterAsync()
+    private async Task<(string Email, LoginCommandDto Tokens)> CreateEmployeeAsync()
     {
         var email = NewEmail();
-        var response = await CreateClient().PostAsJsonAsync("api/auth/register", new
+        var owner = await _factory.GetAuthenticatedClientAsync();
+        var response = await owner.PostAsJsonAsync("api/users", new
         {
             Firstname = "Lejla",
             Lastname = "Kovač",
             Email = email,
             Password,
+            Role = UserRole.Dispatcher,
             Address = "Titova 10",
             City = "Sarajevo"
         });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
-        var tokens = await response.Content.ReadFromJsonAsync<RegisterCommandDto>();
+        var created = await response.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+        Assert.True(created.GetProperty("id").GetInt32() > 0);
+        var login = await CreateClient().PostAsJsonAsync("api/auth/login", new { Email = email, Password });
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+        var tokens = await login.Content.ReadFromJsonAsync<LoginCommandDto>();
         return (email, tokens!);
     }
 
@@ -66,10 +73,10 @@ public class AccountIntegrationTests
     }
 
     [Fact]
-    public async Task Post_Register_NewCustomer_Returns201WithTokens_AndIsLoggedIn()
+    public async Task Post_Users_NewEmployee_Returns201WithId_AndCanLogIn()
     {
         // Act
-        var (email, tokens) = await RegisterAsync();
+        var (email, tokens) = await CreateEmployeeAsync();
         var me = await CreateClient(tokens.AccessToken).GetFromJsonAsync<GetMeQueryDto>("api/auth/me");
 
         // Assert
@@ -79,44 +86,48 @@ public class AccountIntegrationTests
         Assert.Equal(email, me!.Email);
         Assert.Equal("Titova 10", me.Address);
         Assert.Equal("Sarajevo", me.City);
-        Assert.False(me.IsAdmin || me.IsManager || me.IsEmployee); // a new account is a customer
+        Assert.Equal(UserRole.Dispatcher, me.Role);
     }
 
     [Fact]
-    public async Task Post_Register_EmailAlreadyRegistered_ShouldReturnConflict()
+    public async Task Post_Users_EmailAlreadyRegistered_ShouldReturnConflict()
     {
         // Arrange: a seeded account, in different case
         var request = new
         {
             Firstname = "Drugi",
-            Lastname = "Admin",
-            Email = CustomWebApplicationFactory<Program>.AdminEmail.ToUpperInvariant(),
-            Password
+            Lastname = "Owner",
+            Email = CustomWebApplicationFactory<Program>.OwnerEmail.ToUpperInvariant(),
+            Password,
+            Role = UserRole.Dispatcher
         };
 
         // Act
-        var response = await CreateClient().PostAsJsonAsync("api/auth/register", request);
+        var owner = await _factory.GetAuthenticatedClientAsync();
+        var response = await owner.PostAsJsonAsync("api/users", request);
 
-        // Assert: the registered email needs the database, so RegisterCommandHandler checks it (409, not 400)
+        // Assert: the registered email needs the database, so CreateUserCommandHandler checks it (409, not 400)
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         var error = await response.Content.ReadFromJsonAsync<ErrorDto>();
         Assert.Equal("entity.error", error!.Code);
-        Assert.Equal("Email je već registrovan.", error.Message);
+        Assert.Equal("Email adresa je već u upotrebi.", error.Message);
     }
 
     [Theory]
     [InlineData("Kratka1")]     // 7 characters
     [InlineData("SamoSlova")]   // no digit
     [InlineData("12345678")]    // no letter
-    public async Task Post_Register_WeakPassword_ShouldReturnFieldErrorOnPassword(string password)
+    public async Task Post_Users_WeakPassword_ShouldReturnFieldErrorOnPassword(string password)
     {
         // Act
-        var response = await CreateClient().PostAsJsonAsync("api/auth/register", new
+        var owner = await _factory.GetAuthenticatedClientAsync();
+        var response = await owner.PostAsJsonAsync("api/users", new
         {
             Firstname = "Slaba",
             Lastname = "Lozinka",
             Email = NewEmail(),
-            Password = password
+            Password = password,
+            Role = UserRole.Dispatcher
         });
 
         // Assert
@@ -141,7 +152,7 @@ public class AccountIntegrationTests
     public async Task Post_ForgotAndResetPassword_SetsNewPasswordOnce_AndLogsOutEverywhere()
     {
         // Arrange
-        var (email, oldTokens) = await RegisterAsync();
+        var (email, oldTokens) = await CreateEmployeeAsync();
         var anonymous = CreateClient();
         const string newPassword = "NovaLozinka1";
 
@@ -177,7 +188,7 @@ public class AccountIntegrationTests
     public async Task Put_Me_ChangesProfile_ButNotEmail()
     {
         // Arrange
-        var (email, tokens) = await RegisterAsync();
+        var (email, tokens) = await CreateEmployeeAsync();
         var client = CreateClient(tokens.AccessToken);
 
         // Act: "Email" is not part of the request and is ignored
@@ -214,7 +225,7 @@ public class AccountIntegrationTests
     public async Task Post_ChangePassword_WrongCurrentPassword_ShouldReturnFieldErrorOnCurrentPassword()
     {
         // Arrange
-        var (_, tokens) = await RegisterAsync();
+        var (_, tokens) = await CreateEmployeeAsync();
 
         // Act
         var response = await CreateClient(tokens.AccessToken).PostAsJsonAsync("api/auth/change-password", new
@@ -231,7 +242,7 @@ public class AccountIntegrationTests
     public async Task Post_ChangePassword_ReturnsNewTokens_AndRevokesOldSession()
     {
         // Arrange
-        var (email, oldTokens) = await RegisterAsync();
+        var (email, oldTokens) = await CreateEmployeeAsync();
         var anonymous = CreateClient();
         const string newPassword = "Promijenjena2";
 

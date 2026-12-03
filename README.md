@@ -14,8 +14,10 @@ Starter sadrži i gotove primjere (korpa, checkout, narudžbe kupca, promocije, 
 - .NET 10 SDK (10.0.100 ili noviji; verzija je zadana u `Market.Backend/global.json`)
 - Visual Studio 2026 (v18) ili noviji, Rider 2025.3+ ili VS Code sa C# Dev Kit. Visual Studio 2022 ne može buildati .NET 10.
 - Node.js `^20.19`, `^22.12` ili `>= 24` (zahtjev Angulara 21; preporuka: 22 ili 24 LTS)
-- SQL Server na `localhost,1433`, korisnik `sa`, lozinka `test` (connection string je u `Market.Backend/Market.API/appsettings.json`)
+- SQL Server i vlastita razvojna konekcija podešena kroz User Secrets (`ConnectionStrings:Main`) ili environment varijablu `ConnectionStrings__Main`.
 - Repozitorij klonirajte u kratak folder (npr. `C:\rs1`) i jednom uključite duge putanje: `git config --global core.longpaths true`
+
+> Prije prvog pokretanja konfigurirajte razvojnu konekciju, `Jwt:Key`, `SeedOwner:Email` i `SeedOwner:Password` kroz User Secrets API projekta ili odgovarajuće environment varijable (dvostruka donja crta umjesto dvotačke). Ne upisujte tajne u verzionisane datoteke. Ostali opisi starter funkcionalnosti ispod dijelom su historijski.
 
 ## Pokretanje backenda
 
@@ -25,7 +27,7 @@ Jednom na računaru (HTTPS certifikat za localhost):
 dotnet dev-certs https --trust
 ```
 
-Pokretanje iz foldera `starter/Market.Backend`:
+Pokretanje iz foldera `Market.Backend`:
 
 ```bash
 dotnet run --project Market.API --launch-profile https
@@ -35,7 +37,7 @@ U Visual Studiju: startup projekat `Market.API`, profil `https` (prvi u listi).
 
 - API: `https://localhost:7100` (i `http://localhost:5100`, koji preusmjerava na https)
 - Swagger: `https://localhost:7100/swagger`
-- Baza `Market2026` se pri pokretanju sama kreira i migrira, a demo podaci se upisuju u okruženjima `Development` i `Testing`.
+- API pri pokretanju primjenjuje pending migracije na konfiguriranu bazu. Prije pokretanja provjerite ciljnu bazu i napravite backup.
 - Profil `https-testing` pokreće okruženje `Testing` (vidi „Okruženja”).
 
 ## Pokretanje frontenda
@@ -51,7 +53,7 @@ Aplikacija: `http://localhost:4200`. Backend mora biti pokrenut.
 
 Ako HTTPS certifikat ne radi, pokrenite backend s profilom `http` i u `src/environments/environment.development.ts` stavite `apiUrl: 'http://localhost:5100'`.
 
-## Korisnici (demo podaci)
+## Historijski starter korisnici (nisu TransCore Owner računi)
 
 | Email | Lozinka | Uloga |
 |---|---|---|
@@ -62,7 +64,7 @@ Ako HTTPS certifikat ne radi, pokrenite backend s profilom `http` i u `src/envir
 | `string` | `string` | za Swagger |
 | `test` | `test123` | za testove |
 
-Administrator nakon prijave ide na `/admin`, svi ostali na `/client`. Novi kupac se može registrovati na `/auth/register` (odmah je prijavljen). Lozinka mora imati najmanje 8 znakova, bar jedno slovo i jednu cifru.
+TransCore koristi Owner, Dispatcher i Driver. Owner pristupa `/admin/users`, ostali `/client`. Javna registracija je uklonjena; zaposlenike kreira Owner. Stari demo računi bez Role nemaju pristup i ne dobijaju automatski vlasnička prava. Početni Owner kreira se samo u Development okruženju, ako ne postoji i ako su SeedOwner podaci eksplicitno konfigurirani. Postojećem Owneru seed ne mijenja lozinku.
 
 ## Okruženja (environments)
 
@@ -96,7 +98,7 @@ Access token se šalje samo na `environment.apiUrl`, nikad na druge domene.
 
 ## Migracije
 
-Iz foldera `starter/Market.Backend` (prvi put `dotnet tool restore` instalira odgovarajuću verziju `dotnet-ef` iz `dotnet-tools.json`):
+Iz foldera `Market.Backend` (prvi put `dotnet tool restore` instalira odgovarajuću verziju `dotnet-ef` iz `dotnet-tools.json`):
 
 ```bash
 dotnet tool restore
@@ -109,7 +111,13 @@ Package Manager Console (Default project: `Market.Infrastructure`, startup proje
 Add-Migration NazivMigracije
 ```
 
-Baza se ažurira sama pri pokretanju API-ja (ili `Update-Database`).
+EF alati koriste `DatabaseContextDesignTimeFactory` bez pokretanja API-ja i seeda. Factory ne čita stvarnu razvojnu konekciju. Nakon backupa, za eksplicitnu primjenu postojeće migracije koristite:
+
+```powershell
+dotnet ef database update -p Market.Infrastructure -s Market.API --connection "$env:ConnectionStrings__Main"
+```
+
+Varijabla mora sadržavati provjerenu ciljnu konekciju. API pri normalnom pokretanju takođe primjenjuje pending migracije.
 
 ## Testovi
 
