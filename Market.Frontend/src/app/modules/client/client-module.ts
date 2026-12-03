@@ -3,9 +3,10 @@ import { ClientRoutingModule } from './client-routing-module';
 import { SharedModule } from '../shared/shared-module';
 import { ClientLayoutComponent } from './client-layout/client-layout.component';
 import { AccountModule } from '../account/account-module';
+import { ClientsModule } from '../clients/clients-module';
 
 @NgModule({
   declarations: [ClientLayoutComponent],
-  imports: [SharedModule, ClientRoutingModule, AccountModule]
+  imports: [SharedModule, ClientRoutingModule, AccountModule, ClientsModule]
 })
 export class ClientModule {}

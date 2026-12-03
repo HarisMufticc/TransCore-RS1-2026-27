@@ -1,10 +1,107 @@
+// Main employee application layout.
 .client-shell {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-  background: linear-gradient(135deg, #f5faff 0%, #e8f4fd 100%);
+  background: var(--mat-sys-surface-container-low, #f5faff);
+  color: var(--mat-sys-on-surface, #212121);
 }
 
+// Application header.
+.client-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 20px 24px;
+  background: #365a8f;
+  color: #ffffff;
+}
+
+// Application branding.
+.client-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+// Employee account information.
+.client-user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+
+  mat-icon {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    font-size: 32px;
+  }
+}
+
+.client-user-details {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 4px;
+}
+
+.client-email {
+  font-size: 14px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.client-role {
+  font-size: 12px;
+  color: #e1ebfa;
+}
+
+// Employee navigation.
+.client-navigation {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 24px;
+  background: var(--mat-sys-surface, #ffffff);
+  border-bottom: 1px solid rgba(127, 127, 127, 0.2);
+
+  a.active {
+    background: rgba(73, 118, 181, 0.15);
+  }
+}
+
+.logout-link {
+  margin-left: auto;
+  color: var(--mat-sys-error, #b3261e);
+}
+
+// Main routed content.
 .client-content {
   flex: 1;
+  min-width: 0;
+}
+
+// Responsive layout for smaller screens.
+@media (max-width: 600px) {
+
+  .client-header {
+    padding: 16px;
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .client-navigation {
+    padding: 8px;
+    gap: 4px;
+  }
+
+  .logout-link {
+    margin-left: 0;
+  }
 }

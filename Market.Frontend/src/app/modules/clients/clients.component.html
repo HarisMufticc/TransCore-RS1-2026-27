@@ -1,0 +1,377 @@
+<section class="clients-page">
+
+  <!-- Page header -->
+  <header class="page-header">
+    <div>
+      <h1>Klijenti</h1>
+      <p>Pregled i upravljanje evidencijom klijenata.</p>
+    </div>
+
+    <button
+      mat-flat-button
+      color="primary"
+      (click)="openCreate()"
+      [disabled]="isSaving || isLoadingDetails || isDeleting">
+      Novi klijent
+    </button>
+  </header>
+
+  <!-- Search and filters -->
+  <form
+    [formGroup]="filters"
+    (ngSubmit)="applyFilters()"
+    class="filters">
+
+    <mat-form-field appearance="outline">
+      <mat-label>Pretraga klijenata</mat-label>
+
+      <input
+        matInput
+        formControlName="search"
+        maxlength="200">
+
+      <mat-error>
+        <app-fit-field-error [control]="filters.controls.search" />
+      </mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Grad</mat-label>
+
+      <input
+        matInput
+        formControlName="city"
+        maxlength="100">
+
+      <mat-error>
+        <app-fit-field-error [control]="filters.controls.city" />
+      </mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Država</mat-label>
+
+      <input
+        matInput
+        formControlName="country"
+        maxlength="100">
+
+      <mat-error>
+        <app-fit-field-error [control]="filters.controls.country" />
+      </mat-error>
+    </mat-form-field>
+
+    <button mat-stroked-button type="submit">
+      Pretraži
+    </button>
+
+    <button
+      mat-button
+      type="button"
+      (click)="resetFilters()">
+      Poništi
+    </button>
+
+  </form>
+
+  <!-- Loading and error states -->
+  @if (isLoading) {
+    <mat-progress-bar
+      mode="indeterminate"
+      aria-label="Učitavanje klijenata" />
+  }
+
+  @if (isLoadingDetails) {
+    <p role="status">Učitavanje podataka klijenta...</p>
+  }
+
+  @if (errorMessage) {
+    <p class="error" role="alert">
+      {{ errorMessage }}
+    </p>
+  }
+
+  <!-- Clients table -->
+  <div class="table-scroll">
+
+    <table mat-table [dataSource]="items">
+
+      <ng-container matColumnDef="name">
+        <th mat-header-cell *matHeaderCellDef>Naziv</th>
+        <td mat-cell *matCellDef="let client">
+          {{ client.name }}
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="taxNumber">
+        <th mat-header-cell *matHeaderCellDef>Porezni broj</th>
+        <td mat-cell *matCellDef="let client">
+          {{ client.taxNumber || '—' }}
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="contactPerson">
+        <th mat-header-cell *matHeaderCellDef>Kontakt osoba</th>
+        <td mat-cell *matCellDef="let client">
+          {{ client.contactPerson || '—' }}
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="email">
+        <th mat-header-cell *matHeaderCellDef>Email</th>
+        <td mat-cell *matCellDef="let client">
+          {{ client.email || '—' }}
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="phoneNumber">
+        <th mat-header-cell *matHeaderCellDef>Telefon</th>
+        <td mat-cell *matCellDef="let client">
+          {{ client.phoneNumber || '—' }}
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="city">
+        <th mat-header-cell *matHeaderCellDef>Grad</th>
+        <td mat-cell *matCellDef="let client">
+          {{ client.city || '—' }}
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="country">
+        <th mat-header-cell *matHeaderCellDef>Država</th>
+        <td mat-cell *matCellDef="let client">
+          {{ client.country || '—' }}
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef>Opcije</th>
+
+        <td mat-cell *matCellDef="let client">
+
+          <div class="row-actions">
+
+            <button
+              mat-button
+              (click)="openEdit(client)"
+              [disabled]="isSaving || isLoadingDetails || isDeleting">
+              Uredi
+            </button>
+
+            <button
+              mat-button
+              color="warn"
+              (click)="deleteClient(client)"
+              [disabled]="isSaving || isLoadingDetails || isDeleting">
+              Obriši
+            </button>
+
+          </div>
+
+        </td>
+      </ng-container>
+
+      <tr mat-header-row
+          *matHeaderRowDef="displayedColumns">
+      </tr>
+
+      <tr mat-row
+          *matRowDef="let row; columns: displayedColumns;">
+      </tr>
+
+    </table>
+
+  </div>
+
+  <!-- Empty state -->
+  @if (!isLoading && !errorMessage && items.length === 0) {
+    <p class="empty-state">
+      Nema klijenata koji odgovaraju odabranim kriterijima.
+    </p>
+  }
+
+  <!-- Pagination -->
+  <app-fit-paginator-bar [vm]="this" />
+
+  <!-- Client editor -->
+  @if (editorOpen) {
+
+    <mat-card class="editor">
+
+      <mat-card-header>
+        <mat-card-title>
+          {{ selectedClientId !== null
+            ? 'Uređivanje klijenta'
+            : 'Novi klijent' }}
+        </mat-card-title>
+      </mat-card-header>
+
+      <mat-card-content>
+
+        @if (formError) {
+          <p class="error" role="alert">
+            {{ formError }}
+          </p>
+        }
+
+        <form
+          [formGroup]="form"
+          (ngSubmit)="save()"
+          class="editor-form">
+
+          <!-- Client name -->
+          <mat-form-field appearance="outline">
+            <mat-label>Naziv klijenta</mat-label>
+
+            <input
+              matInput
+              formControlName="name"
+              maxlength="150"
+              [readonly]="isSaving || isLoadingDetails || isDeleting"
+              required>
+
+            <mat-error>
+              <app-fit-field-error [control]="form.controls.name" />
+            </mat-error>
+          </mat-form-field>
+
+          <!-- Tax number -->
+          <mat-form-field appearance="outline">
+            <mat-label>Porezni broj</mat-label>
+
+            <input
+              matInput
+              formControlName="taxNumber"
+              maxlength="30"
+              [readonly]="isSaving || isLoadingDetails || isDeleting">
+
+            <mat-error>
+              <app-fit-field-error [control]="form.controls.taxNumber" />
+            </mat-error>
+          </mat-form-field>
+
+          <!-- Contact person -->
+          <mat-form-field appearance="outline">
+            <mat-label>Kontakt osoba</mat-label>
+
+            <input
+              matInput
+              formControlName="contactPerson"
+              maxlength="100"
+              [readonly]="isSaving || isLoadingDetails || isDeleting">
+
+            <mat-error>
+              <app-fit-field-error [control]="form.controls.contactPerson" />
+            </mat-error>
+          </mat-form-field>
+
+          <!-- Email -->
+          <mat-form-field appearance="outline">
+            <mat-label>Email</mat-label>
+
+            <input
+              matInput
+              type="email"
+              formControlName="email"
+              maxlength="200"
+              [readonly]="isSaving || isLoadingDetails || isDeleting">
+
+            <mat-error>
+              <app-fit-field-error [control]="form.controls.email" />
+            </mat-error>
+          </mat-form-field>
+
+          <!-- Phone number -->
+          <mat-form-field appearance="outline">
+            <mat-label>Telefon</mat-label>
+
+            <input
+              matInput
+              type="tel"
+              formControlName="phoneNumber"
+              maxlength="30"
+              [readonly]="isSaving || isLoadingDetails || isDeleting">
+
+            <mat-error>
+              <app-fit-field-error [control]="form.controls.phoneNumber" />
+            </mat-error>
+          </mat-form-field>
+
+          <!-- Address -->
+          <mat-form-field appearance="outline">
+            <mat-label>Adresa</mat-label>
+
+            <input
+              matInput
+              formControlName="address"
+              maxlength="200"
+              [readonly]="isSaving || isLoadingDetails || isDeleting">
+
+            <mat-error>
+              <app-fit-field-error [control]="form.controls.address" />
+            </mat-error>
+          </mat-form-field>
+
+          <!-- City -->
+          <mat-form-field appearance="outline">
+            <mat-label>Grad</mat-label>
+
+            <input
+              matInput
+              formControlName="city"
+              maxlength="100"
+              [readonly]="isSaving || isLoadingDetails || isDeleting">
+
+            <mat-error>
+              <app-fit-field-error [control]="form.controls.city" />
+            </mat-error>
+          </mat-form-field>
+
+          <!-- Country -->
+          <mat-form-field appearance="outline">
+            <mat-label>Država</mat-label>
+
+            <input
+              matInput
+              formControlName="country"
+              maxlength="100"
+              [readonly]="isSaving || isLoadingDetails || isDeleting">
+
+            <mat-error>
+              <app-fit-field-error [control]="form.controls.country" />
+            </mat-error>
+          </mat-form-field>
+
+          <!-- Form actions -->
+          <div class="form-actions">
+
+            <button
+              mat-flat-button
+              color="primary"
+              type="submit"
+              [disabled]="isSaving || isLoadingDetails || isDeleting">
+
+              {{ isSaving ? 'Čuvanje...' : 'Sačuvaj podatke' }}
+
+            </button>
+
+            <button
+              mat-button
+              type="button"
+              (click)="closeEditor()"
+              [disabled]="isSaving || isLoadingDetails || isDeleting">
+              Odustani
+            </button>
+
+          </div>
+
+        </form>
+
+      </mat-card-content>
+
+    </mat-card>
+
+  }
+
+</section>

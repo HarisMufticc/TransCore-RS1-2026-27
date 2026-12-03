@@ -1,0 +1,85 @@
+.clients-page {
+  padding: 24px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.page-header,
+.filters,
+.form-actions,
+.row-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.page-header {
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+
+h1 {
+  margin: 0;
+}
+
+.filters mat-form-field {
+  min-width: 180px;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+}
+
+.row-actions {
+  gap: 4px;
+  flex-wrap: nowrap;
+}
+
+.editor {
+  margin-top: 24px;
+}
+
+.editor mat-card-content {
+  padding-top: 24px;
+}
+
+.editor-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.form-actions {
+  grid-column: 1 / -1;
+}
+
+.empty-state {
+  padding: 24px;
+  text-align: center;
+}
+
+.error {
+  color: #b3261e;
+  background: #fff0f0;
+  padding: 12px;
+  border-radius: 4px;
+}
+
+@media (max-width: 700px) {
+  .clients-page {
+    padding: 12px;
+  }
+
+  .editor-form {
+    grid-template-columns: 1fr;
+  }
+
+  .filters mat-form-field {
+    width: 100%;
+  }
+}

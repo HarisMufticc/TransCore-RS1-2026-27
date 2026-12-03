@@ -1,12 +1,95 @@
 <div class="client-shell">
-  <nav aria-label="Account">
-    <a mat-button routerLink="/client/profile">{{ 'ADMIN_PANEL.MENU.MY_PROFILE' | translate }}</a>
-    <a mat-button routerLink="/auth/logout">{{ 'ADMIN_PANEL.MENU.LOGOUT' | translate }}</a>
-    <a mat-button routerLink="/converter">{{ 'PUBLIC.NAV.CONVERTER' | translate }}</a>
+
+  <!-- Application header -->
+  <header class="client-header">
+
+    <div class="client-brand">
+
+      <mat-icon>local_shipping</mat-icon>
+
+      <span>TransCore</span>
+
+    </div>
+
+    <!-- Authenticated employee information -->
+    <div class="client-user">
+
+      <mat-icon>account_circle</mat-icon>
+
+      <div class="client-user-details">
+
+        <span class="client-email">
+          {{ auth.currentUser()?.email }}
+        </span>
+
+        <span class="client-role">
+          {{ roleLabel() }}
+        </span>
+
+      </div>
+
+    </div>
+
+  </header>
+
+  <!-- Employee navigation -->
+  <nav
+    class="client-navigation"
+    aria-label="Glavna navigacija"
+  >
+
+    <a
+      mat-button
+      routerLink="/client/profile"
+      routerLinkActive="active"
+      ariaCurrentWhenActive="page"
+    >
+
+      <mat-icon>person</mat-icon>
+
+      Moj profil
+
+    </a>
+
+    <a
+      mat-button
+      routerLink="/converter"
+    >
+
+      <mat-icon>currency_exchange</mat-icon>
+
+      Konvertor valuta
+
+    </a>
+
+    @if (auth.isDispatcher()) {
+      <a mat-button routerLink="/client/clients" routerLinkActive="active" ariaCurrentWhenActive="page">
+        <mat-icon>business</mat-icon>
+        Klijenti
+      </a>
+    }
+
     <app-currency-selector />
+
+    <a
+      mat-button
+      routerLink="/auth/logout"
+      class="logout-link"
+    >
+
+      <mat-icon>logout</mat-icon>
+
+      Odjava
+
+    </a>
+
   </nav>
 
+  <!-- Active application page -->
   <main class="client-content">
+
     <router-outlet></router-outlet>
+
   </main>
+
 </div>
