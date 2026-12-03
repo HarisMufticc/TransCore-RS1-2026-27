@@ -2,6 +2,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using System.Reflection;
 
+
 namespace Market.Application;
 
 public static class DependencyInjection

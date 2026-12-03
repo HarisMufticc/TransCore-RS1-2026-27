@@ -1,7 +1,7 @@
 namespace Market.Application.Modules.Auth.Commands.UpdateMe;
 
 /// <summary>
-/// Same rules for these fields as <see cref="Register.RegisterCommandValidator"/>.
+/// Validates editable profile fields using the user entity constraints.
 /// </summary>
 public sealed class UpdateMeCommandValidator : AbstractValidator<UpdateMeCommand>
 {

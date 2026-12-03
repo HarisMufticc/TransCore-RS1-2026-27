@@ -1,5 +1,6 @@
 ﻿using Market.API.Filters;
 using Market.Application.Abstractions;
+using Market.Domain.Enums;
 using Market.Infrastructure.Common;
 using Market.Shared.Constants;
 using Market.Shared.Dtos;
@@ -14,17 +15,21 @@ using System.Text;
 
 namespace Market.API;
 
+/// <summary>
+/// Registers API services, authentication, authorization,
+/// Swagger and centralized exception handling.
+/// </summary>
 public static class DependencyInjection
 {
     /// <summary>
-    /// Prefix of the JWT key from appsettings.Development.json. The key is public (it is in the repository),
-    /// so it is allowed only in Development and IntegrationTests.
+    /// Public development JWT key prefix.
+    /// Allowed only in Development and IntegrationTests.
     /// </summary>
     private const string DevOnlyJwtKeyPrefix = "DEV_ONLY";
 
     /// <summary>
-    /// Prefix of the JWT key from appsettings.Testing.json. The key is public (it is in the repository),
-    /// so it is allowed only in Testing.
+    /// Public testing JWT key prefix.
+    /// Allowed only in the Testing environment.
     /// </summary>
     private const string TestingOnlyJwtKeyPrefix = "TESTING_ONLY_";
 
@@ -35,108 +40,177 @@ public static class DependencyInjection
         IConfiguration configuration,
         IHostEnvironment env)
     {
+        // Prevent the use of public development keys in production.
         EnsureJwtKeyIsAllowed(configuration, env);
 
-        // Controllers + 204 for actions without a return value + uniform BadRequest (same ErrorDto shape as FluentValidation errors)
-        services.AddControllers(options => options.Filters.Add<EmptyResultToNoContentFilter>())
+        // Register controllers and configure a consistent validation error response.
+        services.AddControllers(options =>
+                options.Filters.Add<EmptyResultToNoContentFilter>())
             .ConfigureApiBehaviorOptions(opts =>
             {
                 opts.InvalidModelStateResponseFactory = ctx =>
                 {
                     var errors = ctx.ModelState
-                        .Where(kv => kv.Value is not null && kv.Value.Errors.Count > 0)
-                        .SelectMany(kv => kv.Value!.Errors.Select(e => new FieldErrorDto
-                        {
-                            Field = FieldErrorDto.ToCamelCasePath(kv.Key),
-                            Message = string.IsNullOrWhiteSpace(e.ErrorMessage)
-                                ? "Neispravna vrijednost."
-                                : e.ErrorMessage
-                        }))
+                        .Where(kv => kv.Value is not null
+                            && kv.Value.Errors.Count > 0)
+                        .SelectMany(kv => kv.Value!.Errors.Select(e =>
+                            new FieldErrorDto
+                            {
+                                Field = FieldErrorDto.ToCamelCasePath(kv.Key),
+
+                                Message = string.IsNullOrWhiteSpace(e.ErrorMessage)
+                                    ? "Neispravna vrijednost."
+                                    : e.ErrorMessage
+                            }))
                         .ToList();
 
                     return new BadRequestObjectResult(new ErrorDto
                     {
                         Code = "validation.error",
-                        Message = string.Join(" ", errors.Select(e => e.Message).Distinct()),
-                        TraceId = Activity.Current?.Id ?? ctx.HttpContext.TraceIdentifier,
+
+                        Message = string.Join(" ",
+                            errors.Select(e => e.Message).Distinct()),
+
+                        TraceId = Activity.Current?.Id
+                            ?? ctx.HttpContext.TraceIdentifier,
+
                         Errors = errors
                     });
                 };
             });
 
-        // Typed options + validation on startup
+        // Bind JWT configuration and validate it during application startup.
         services.AddOptions<JwtOptions>()
             .Bind(configuration.GetSection(JwtOptions.SectionName))
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
-        // JWT auth
+        // Configure JWT Bearer authentication.
         services.AddAuthentication(o =>
         {
-            o.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-            o.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-        })
-        .AddJwtBearer((o) =>
-        {
-            var jwt = configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()!;
+            o.DefaultAuthenticateScheme =
+                JwtBearerDefaults.AuthenticationScheme;
 
+            o.DefaultChallengeScheme =
+                JwtBearerDefaults.AuthenticationScheme;
+        })
+        .AddJwtBearer(o =>
+        {
+            var jwt = configuration
+                .GetSection(JwtOptions.SectionName)
+                .Get<JwtOptions>()!;
+
+            // Validate token issuer, audience, signature and expiration.
             o.TokenValidationParameters = new()
             {
                 ValidateIssuer = true,
                 ValidIssuer = jwt.Issuer,
+
                 ValidateAudience = true,
                 ValidAudience = jwt.Audience,
+
                 ValidateIssuerSigningKey = true,
-                IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Key)),
+                IssuerSigningKey = new SymmetricSecurityKey(
+                    Encoding.UTF8.GetBytes(jwt.Key)),
+
                 ValidateLifetime = true,
+
                 ClockSkew = TimeSpan.Zero
             };
 
+            // Check the current user after standard JWT validation succeeds.
             o.Events = new JwtBearerEvents
             {
                 OnTokenValidated = ValidateUserAndTokenVersionAsync
             };
         });
 
-        services.AddAuthorization(o =>
+        // Configure authorization based on TransCore business roles.
+        services.AddAuthorization(options =>
         {
-            // Every endpoint requires a logged-in user, unless it has [AllowAnonymous]
-            o.FallbackPolicy = new AuthorizationPolicyBuilder()
+            // Require authentication by default.
+            // Public endpoints must explicitly use AllowAnonymous.
+            options.FallbackPolicy = new AuthorizationPolicyBuilder()
                 .RequireAuthenticatedUser()
                 .Build();
 
-            // [Authorize(Policy = PolicyNames.Admin)] → 401 without a token, 403 for a non-admin user
-            o.AddPolicy(PolicyNames.Admin, policy => policy
+            // Restrict employee account management to the owner.
+            options.AddPolicy(PolicyNames.Owner, policy => policy
                 .RequireAuthenticatedUser()
-                .RequireClaim("is_admin", "true"));
+                .RequireClaim(
+                    "transcore_role",
+                    nameof(UserRole.Owner)));
+
+            // Restrict dispatcher-specific operations.
+            options.AddPolicy(PolicyNames.Dispatcher, policy => policy
+                .RequireAuthenticatedUser()
+                .RequireClaim(
+                    "transcore_role",
+                    nameof(UserRole.Dispatcher)));
+
+            // Restrict driver-specific operations.
+            options.AddPolicy(PolicyNames.Driver, policy => policy
+                .RequireAuthenticatedUser()
+                .RequireClaim(
+                    "transcore_role",
+                    nameof(UserRole.Driver)));
+
+            // Allow owners and dispatchers to manage transport operations.
+            options.AddPolicy(
+                PolicyNames.TransportManagement,
+                policy => policy
+                    .RequireAuthenticatedUser()
+                    .RequireClaim(
+                        "transcore_role",
+                        nameof(UserRole.Owner),
+                        nameof(UserRole.Dispatcher)));
         });
 
-        // Swagger with Bearer auth
+        // Register Swagger and configure JWT Bearer authentication.
         services.AddEndpointsApiExplorer();
+
         services.AddSwaggerGen(c =>
         {
-            c.SwaggerDoc("v1", new OpenApiInfo { Title = "Market API", Version = "v1" });
-            var xml = Path.Combine(AppContext.BaseDirectory, "Market.API.xml");
+            c.SwaggerDoc("v1", new OpenApiInfo
+            {
+                Title = "TransCore API",
+                Version = "v1"
+            });
+
+            // Include XML documentation when available.
+            var xml = Path.Combine(
+                AppContext.BaseDirectory,
+                "Market.API.xml");
+
             if (File.Exists(xml))
-                c.IncludeXmlComments(xml, includeControllerXmlComments: true);
-
-            c.AddSecurityDefinition(SwaggerBearerSchemeId, new OpenApiSecurityScheme
             {
-                Name = "Authorization",
-                Description = "Unesi JWT token. Format: **Bearer {token}**",
-                In = ParameterLocation.Header,
-                Type = SecuritySchemeType.Http,
-                Scheme = "bearer",
-                BearerFormat = "JWT"
-            });
+                c.IncludeXmlComments(
+                    xml,
+                    includeControllerXmlComments: true);
+            }
 
-            // Every endpoint shows the lock icon; Swagger UI sends the token from "Authorize" with each request
-            c.AddSecurityRequirement(document => new OpenApiSecurityRequirement
-            {
-                [new OpenApiSecuritySchemeReference(SwaggerBearerSchemeId, document)] = []
-            });
+            // Enable JWT authorization directly from Swagger UI.
+            c.AddSecurityDefinition(
+                SwaggerBearerSchemeId,
+                new OpenApiSecurityScheme
+                {
+                    Name = "Authorization",
+                    Description = "Unesi JWT token. Format: **Bearer {token}**",
+                    In = ParameterLocation.Header,
+                    Type = SecuritySchemeType.Http,
+                    Scheme = "bearer",
+                    BearerFormat = "JWT"
+                });
+
+            c.AddSecurityRequirement(document =>
+                new OpenApiSecurityRequirement
+                {
+                    [new OpenApiSecuritySchemeReference(
+                        SwaggerBearerSchemeId, document)] = []
+                });
         });
 
+        // Register centralized exception handling.
         services.AddExceptionHandler<MarketExceptionHandler>();
         services.AddProblemDetails();
 
@@ -144,50 +218,79 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Runs after the JWT signature and lifetime are valid. Rejects the token when the user
-    /// no longer exists, is disabled, or the token's "ver" claim differs from the user's TokenVersion
-    /// (TokenVersion is incremented e.g. when refresh token reuse is detected → all old access tokens stop working).
-    /// One small AsNoTracking query per authenticated request.
+    /// Validates the authenticated user against the current database state.
+    /// Rejects tokens belonging to inactive users, outdated sessions
+    /// or users whose business role has changed.
     /// </summary>
-    private static async Task ValidateUserAndTokenVersionAsync(TokenValidatedContext context)
+    private static async Task ValidateUserAndTokenVersionAsync(
+        TokenValidatedContext context)
     {
         var principal = context.Principal;
 
-        if (!int.TryParse(principal?.FindFirstValue(ClaimTypes.NameIdentifier), out var userId) ||
-            !int.TryParse(principal?.FindFirstValue("ver"), out var tokenVersion))
+        // Extract and validate the required JWT claims.
+        if (!int.TryParse(
+                principal?.FindFirstValue(ClaimTypes.NameIdentifier),
+                out var userId)
+            ||
+            !int.TryParse(
+                principal?.FindFirstValue("ver"),
+                out var tokenVersion)
+            ||
+            !Enum.TryParse<UserRole>(
+                principal?.FindFirstValue("transcore_role"),
+                out var role)
+            ||
+            !Enum.IsDefined(role))
         {
-            context.Fail("Token ne sadrži ispravne podatke o korisniku.");
+            context.Fail(
+                "Token ne sadrži ispravne podatke o korisniku.");
+
             return;
         }
 
-        var db = context.HttpContext.RequestServices.GetRequiredService<IAppDbContext>();
+        // Resolve the database context from the current HTTP request scope.
+        var db = context.HttpContext.RequestServices
+            .GetRequiredService<IAppDbContext>();
 
+        // Retrieve only the fields required for security validation.
         var user = await db.Users
             .AsNoTracking()
             .Where(u => u.Id == userId)
-            .Select(u => new { u.TokenVersion, u.IsEnabled, u.IsDeleted })
-            .FirstOrDefaultAsync(context.HttpContext.RequestAborted);
+            .Select(u => new
+            {
+                u.TokenVersion,
+                u.IsEnabled,
+                u.IsDeleted,
+                u.Role
+            })
+            .FirstOrDefaultAsync(
+                context.HttpContext.RequestAborted);
 
-        if (user is null || !user.IsEnabled || user.IsDeleted || user.TokenVersion != tokenVersion)
+        // Reject access when the user no longer exists,
+        // is inactive or has outdated permissions.
+        if (user is null
+            || !user.IsEnabled
+            || user.IsDeleted
+            || user.TokenVersion != tokenVersion
+            || user.Role != role)
         {
             context.Fail("Token više nije važeći.");
         }
     }
 
     /// <summary>
-    /// Stops the startup (before the database is touched) when Jwt:Key is missing, or when it is one of the
-    /// public keys from the repository and the environment is not the one the key is meant for:
-    /// <list type="bullet">
-    /// <item>DEV_ONLY… (appsettings.Development.json) only in Development and IntegrationTests,</item>
-    /// <item>TESTING_ONLY_… (appsettings.Testing.json) only in Testing.</item>
-    /// </list>
-    /// Everywhere else (Production, Staging...) a real secret must be configured
-    /// (environment variable Jwt__Key, user secrets, key vault...).
+    /// Ensures that a JWT signing key is configured and that
+    /// public development or testing keys are used only
+    /// in their intended environments.
     /// </summary>
-    private static void EnsureJwtKeyIsAllowed(IConfiguration configuration, IHostEnvironment env)
+    private static void EnsureJwtKeyIsAllowed(
+        IConfiguration configuration,
+        IHostEnvironment env)
     {
-        var key = configuration[$"{JwtOptions.SectionName}:{nameof(JwtOptions.Key)}"];
+        var key = configuration[
+            $"{JwtOptions.SectionName}:{nameof(JwtOptions.Key)}"];
 
+        // A JWT signing key must be configured before startup.
         if (string.IsNullOrWhiteSpace(key))
         {
             throw new InvalidOperationException(
@@ -197,16 +300,36 @@ public static class DependencyInjection
                 $"Configure a secret key of at least 32 characters (e.g. environment variable Jwt__Key).");
         }
 
-        if (key.StartsWith(DevOnlyJwtKeyPrefix, StringComparison.Ordinal) && !(env.IsDevelopment() || env.IsIntegrationTests()))
-            throw PublicJwtKeyNotAllowed(DevOnlyJwtKeyPrefix, env);
+        // Public development keys must not be used outside development.
+        if (key.StartsWith(
+                DevOnlyJwtKeyPrefix,
+                StringComparison.Ordinal)
+            && !(env.IsDevelopment() || env.IsIntegrationTests()))
+        {
+            throw PublicJwtKeyNotAllowed(
+                DevOnlyJwtKeyPrefix, env);
+        }
 
-        if (key.StartsWith(TestingOnlyJwtKeyPrefix, StringComparison.Ordinal) && !env.IsTesting())
-            throw PublicJwtKeyNotAllowed(TestingOnlyJwtKeyPrefix, env);
+        // Public testing keys are restricted to the Testing environment.
+        if (key.StartsWith(
+                TestingOnlyJwtKeyPrefix,
+                StringComparison.Ordinal)
+            && !env.IsTesting())
+        {
+            throw PublicJwtKeyNotAllowed(
+                TestingOnlyJwtKeyPrefix, env);
+        }
     }
 
-    private static InvalidOperationException PublicJwtKeyNotAllowed(string prefix, IHostEnvironment env) => new(
-        $"Jwt:Key je javni ključ iz repozitorija ({prefix}...) i ne smije se koristiti u okruženju '{env.EnvironmentName}'. " +
-        $"Postavite pravi tajni ključ (npr. varijabla okruženja Jwt__Key). / " +
-        $"Jwt:Key is a public key from the repository ({prefix}...) and must not be used in the '{env.EnvironmentName}' environment. " +
-        $"Configure a real secret (e.g. environment variable Jwt__Key).");
+    /// <summary>
+    /// Creates an exception when a public JWT key is used
+    /// outside its permitted environment.
+    /// </summary>
+    private static InvalidOperationException PublicJwtKeyNotAllowed(
+        string prefix,
+        IHostEnvironment env) => new(
+            $"Jwt:Key je javni ključ iz repozitorija ({prefix}...) i ne smije se koristiti u okruženju '{env.EnvironmentName}'. " +
+            $"Postavite pravi tajni ključ (npr. varijabla okruženja Jwt__Key). / " +
+            $"Jwt:Key is a public key from the repository ({prefix}...) and must not be used in the '{env.EnvironmentName}' environment. " +
+            $"Configure a real secret (e.g. environment variable Jwt__Key).");
 }

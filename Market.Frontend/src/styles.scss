@@ -7,8 +7,13 @@
 @use '@angular/material' as mat;
 
 html {
+  // Keep the starter light appearance consistent across pages and overlays.
+  // Light/dark switching will be introduced separately in Issue #20.
+  color-scheme: light;
+
   @include mat.theme((
     color: (
+      theme-type: light,
       primary: mat.$azure-palette,
       tertiary: mat.$blue-palette,
     ),
@@ -18,11 +23,6 @@ html {
 }
 
 body {
-  // Default the application to a light color theme. This can be changed to
-  // `dark` to enable the dark color theme, or to `light dark` to defer to the
-  // user's system settings.
-  color-scheme: light;
-
   // Set a default background, font and text colors for the application using
   // Angular Material's system-level CSS variables. Learn more about these
   // variables at https://material.angular.dev/guide/system-variables

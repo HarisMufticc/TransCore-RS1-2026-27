@@ -1,34 +1,44 @@
 ﻿using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Market.Application.Abstractions;
+using Market.Domain.Enums;
 
 namespace Market.Infrastructure.Common;
 
-/// <summary>
-/// Implementation of IAppCurrentUser that reads data from a JWT token.
-/// </summary>
-public sealed class AppCurrentUser(IHttpContextAccessor httpContextAccessor)
+public sealed class AppCurrentUser(
+    IHttpContextAccessor httpContextAccessor)
     : IAppCurrentUser
 {
-    private readonly ClaimsPrincipal? _user = httpContextAccessor.HttpContext?.User;
+    private ClaimsPrincipal? User =>
+        httpContextAccessor.HttpContext?.User;
 
     public int? UserId =>
-        int.TryParse(_user?.FindFirstValue(ClaimTypes.NameIdentifier), out var id)
+        int.TryParse(
+            User?.FindFirstValue(ClaimTypes.NameIdentifier),
+            out var id)
             ? id
             : null;
 
     public string? Email =>
-        _user?.FindFirstValue(ClaimTypes.Email);
+        User?.FindFirstValue(ClaimTypes.Email);
 
     public bool IsAuthenticated =>
-        _user?.Identity?.IsAuthenticated ?? false;
+        User?.Identity?.IsAuthenticated ?? false;
 
-    public bool IsAdmin =>
-        _user?.FindFirstValue("is_admin")?.Equals("true", StringComparison.OrdinalIgnoreCase) ?? false;
+    public UserRole? Role =>
+        Enum.TryParse<UserRole>(
+            User?.FindFirstValue("transcore_role"),
+            out var role)
+        && Enum.IsDefined(role)
+            ? role
+            : null;
 
-    public bool IsManager =>
-        _user?.FindFirstValue("is_manager")?.Equals("true", StringComparison.OrdinalIgnoreCase) ?? false;
+    public bool IsOwner =>
+        Role == UserRole.Owner;
 
-    public bool IsEmployee =>
-        _user?.FindFirstValue("is_employee")?.Equals("true", StringComparison.OrdinalIgnoreCase) ?? false;
+    public bool IsDispatcher =>
+        Role == UserRole.Dispatcher;
+
+    public bool IsDriver =>
+        Role == UserRole.Driver;
 }

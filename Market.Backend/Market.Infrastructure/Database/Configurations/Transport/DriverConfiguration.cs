@@ -29,8 +29,10 @@ public sealed class DriverConfiguration : IEntityTypeConfiguration<DriverEntity>
         builder.Property(x => x.IsEnabled)
             .IsRequired();
 
+        // Reject concurrent claims of the same driver profile.
         builder.Property(x => x.UserId)
-            .IsRequired(false);
+            .IsRequired(false)
+            .IsConcurrencyToken();
 
         builder.HasOne(x => x.User)
             .WithOne(x => x.DriverProfile)

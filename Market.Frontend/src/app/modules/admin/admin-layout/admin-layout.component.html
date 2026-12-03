@@ -11,21 +11,8 @@
         <div class="user-details">
           <div class="user-email">{{ auth.currentUser()?.email }}</div>
           <div class="user-role">
-            @if (auth.isAdmin()) {
-            <mat-chip class="role-chip admin">
-              <mat-icon>admin_panel_settings</mat-icon>
-              {{ 'ADMIN_PANEL.ROLES.ADMIN' | translate }}
-            </mat-chip>
-            } @else if (auth.isManager()) {
-            <mat-chip class="role-chip manager">
-              <mat-icon>manage_accounts</mat-icon>
-              {{ 'ADMIN_PANEL.ROLES.MANAGER' | translate }}
-            </mat-chip>
-            } @else if (auth.isEmployee()) {
-            <mat-chip class="role-chip employee">
-              <mat-icon>badge</mat-icon>
-              {{ 'ADMIN_PANEL.ROLES.EMPLOYEE' | translate }}
-            </mat-chip>
+            @if (auth.currentUser(); as user) {
+              <mat-chip>{{ roleLabels[user.role] }}</mat-chip>
             }
           </div>
         </div>
@@ -55,6 +42,10 @@
 
     <!-- NAVIGATION MENU -->
     <mat-nav-list>
+      <a mat-list-item routerLink="/admin/users" routerLinkActive="active">
+        <mat-icon matListItemIcon>group</mat-icon>
+        <span matListItemTitle>Korisnički računi</span>
+      </a>
       <a mat-list-item routerLink="/admin/exchange-rates" routerLinkActive="active">
         <mat-icon matListItemIcon>currency_exchange</mat-icon>
         <span matListItemTitle>{{ 'ADMIN_PANEL.MENU.EXCHANGE_RATES' | translate }}</span>

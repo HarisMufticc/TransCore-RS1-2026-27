@@ -1,4 +1,10 @@
 using Market.Domain.Entities.Finance;
+using Market.Domain.Enums;
+using Market.Application.Common;
+using FluentValidation;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
+using System.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Market.Domain.Entities.Identity;
@@ -12,6 +18,59 @@ public static class DynamicDataSeeder
     {
         await SeedUsersAsync(context);
         await SeedExchangeRatesAsync(context);
+    }
+
+    /// <summary>
+    /// Creates an explicitly configured initial owner in Development only.
+    /// Existing owners, including disabled or deleted accounts, are never replaced.
+    /// </summary>
+    public static async Task SeedOwnerAsync(
+        DatabaseContext context,
+        IHostEnvironment environment,
+        IConfiguration configuration,
+        IPasswordHasher<MarketUserEntity> hasher)
+    {
+        if (!environment.IsDevelopment())
+            return;
+
+        var email = configuration["SeedOwner:Email"]?.Trim().ToLowerInvariant();
+        var password = configuration["SeedOwner:Password"];
+        if (string.IsNullOrWhiteSpace(email) && string.IsNullOrWhiteSpace(password))
+            return;
+
+        // Serialize bootstrap checks so concurrent startup cannot create multiple owners.
+        await using var transaction = await context.Database.BeginTransactionAsync(
+            IsolationLevel.Serializable);
+
+        if (await context.Users.IgnoreQueryFilters().AnyAsync(x => x.Role == UserRole.Owner))
+            return;
+
+        var validator = new InlineValidator<(string Email, string Password)>();
+        validator.RuleFor(x => x.Email).NotEmpty().EmailAddress()
+            .MaximumLength(MarketUserEntity.Constraints.EmailMaxLength);
+        validator.RuleFor(x => x.Password).ValidPassword();
+        if (!validator.Validate((email ?? string.Empty, password ?? string.Empty)).IsValid)
+            throw new InvalidOperationException(
+                "SeedOwner requires a valid email and a password matching the application password policy.");
+
+        // Never promote a legacy account or reuse a soft-deleted account's email.
+        if (await context.Users.IgnoreQueryFilters().AnyAsync(x => x.Email.ToLower() == email))
+            throw new InvalidOperationException(
+                "SeedOwner email is already assigned to an existing account. No account was changed.");
+
+        var owner = new MarketUserEntity
+        {
+            Firstname = "TransCore",
+            Lastname = "Owner",
+            Email = email!,
+            Role = UserRole.Owner,
+            IsEnabled = true,
+            TokenVersion = 0
+        };
+        owner.PasswordHash = hasher.HashPassword(owner, password!);
+        context.Users.Add(owner);
+        await context.SaveChangesAsync();
+        await transaction.CommitAsync();
     }
 
     private static async Task SeedUsersAsync(DatabaseContext context)

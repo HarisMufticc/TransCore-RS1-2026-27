@@ -13,29 +13,15 @@ import {
   LogoutCommand,
   RefreshTokenCommand,
   RefreshTokenCommandDto,
-  RegisterCommand,
-  RegisterCommandDto,
 } from '../../../api-services/auth/auth-api.model';
 
 import { AuthStorageService } from './auth-storage.service';
 import { isSafeReturnUrl } from './return-url';
 import { CurrentUserDto } from './current-user.dto';
 import { JwtPayloadDto } from './jwt-payload.dto';
+import { parseUserRole, UserRole } from './user-role';
 
-/**
- * Glavni auth servis (façade).
- * - priča sa AuthApiService (HTTP)
- * - priča sa AuthStorageService (localStorage)
- * - dekodira JWT i drži CurrentUser kao signal
- *
- * Koristi se u:
- * - interceptoru (getAccessToken, refresh)
- * - guardovima (isAuthenticated, isAdmin)
- * - komponentama (login, registracija, promjena lozinke, logout, navbar)
- *
- * Ovdje su samo pozivi koji mijenjaju tokene. Ostali auth pozivi (zaboravljena lozinka,
- * profil /api/auth/me) idu iz komponente direktno preko AuthApiService.
- */
+/** Maintains the local session; the API remains the authorization authority. */
 @Injectable({ providedIn: 'root' })
 export class AuthFacadeService {
   private api = inject(AuthApiService);
@@ -51,9 +37,9 @@ export class AuthFacadeService {
 
   /** computed signali nad current userom */
   isAuthenticated = computed(() => !!this._currentUser());
-  isAdmin = computed(() => this._currentUser()?.isAdmin ?? false);
-  isManager = computed(() => this._currentUser()?.isManager ?? false);
-  isEmployee = computed(() => this._currentUser()?.isEmployee ?? false);
+  isOwner = computed(() => this._currentUser()?.role === UserRole.Owner);
+  isDispatcher = computed(() => this._currentUser()?.role === UserRole.Dispatcher);
+  isDriver = computed(() => this._currentUser()?.role === UserRole.Driver);
 
   /** Istek access tokena (ms od epohe), iz JWT "exp" claima. */
   private accessTokenExpiresAtMs: number | null = null;
@@ -76,19 +62,6 @@ export class AuthFacadeService {
       tap((response: LoginCommandDto) => {
         this.storage.saveLogin(response);           // access + refresh + expiries
         this.decodeAndSetUser(response.accessToken); // popuni _currentUser
-      }),
-      map(() => void 0)
-    );
-  }
-
-  /**
-   * Registracija novog kupca. Backend vraća tokene (kao login), pa je korisnik odmah prijavljen.
-   */
-  register(payload: RegisterCommand): Observable<void> {
-    return this.api.register(payload).pipe(
-      tap((response: RegisterCommandDto) => {
-        this.storage.saveLogin(response);
-        this.decodeAndSetUser(response.accessToken);
       }),
       map(() => void 0)
     );
@@ -213,22 +186,21 @@ export class AuthFacadeService {
   private decodeAndSetUser(token: string): void {
     try {
       const payload = jwtDecode<JwtPayloadDto>(token);
-
-      const user: CurrentUserDto = {
-        userId: Number(payload.sub),
-        email: payload.email,
-        isAdmin: payload.is_admin === 'true',
-        isManager: payload.is_manager === 'true',
-        isEmployee: payload.is_employee === 'true',
-        tokenVersion: Number(payload.ver),
-      };
-
-      this._currentUser.set(user);
-      this.accessTokenExpiresAtMs = payload.exp ? payload.exp * 1000 : null;
-    } catch (error) {
-      console.error('Failed to decode JWT token:', error);
-      this._currentUser.set(null);
-      this.accessTokenExpiresAtMs = null;
+      const role = parseUserRole(payload.transcore_role);
+      const userId = Number(payload.sub);
+      const tokenVersion = Number(payload.ver);
+      if (role === null || typeof payload.sub !== 'string' || !/^\d+$/.test(payload.sub)
+        || !Number.isSafeInteger(userId) || userId <= 0
+        || typeof payload.ver !== 'string' || !/^\d+$/.test(payload.ver)
+        || !Number.isSafeInteger(tokenVersion) || tokenVersion < 0
+        || typeof payload.email !== 'string' || !payload.email.trim()
+        || typeof payload.exp !== 'number' || !Number.isFinite(payload.exp) || payload.exp <= 0) {
+        throw new Error('Invalid session claims');
+      }
+      this._currentUser.set({ userId, email: payload.email, role, tokenVersion });
+      this.accessTokenExpiresAtMs = payload.exp * 1000;
+    } catch {
+      this.clearUserState();
     }
   }
 
@@ -242,13 +214,13 @@ export class AuthFacadeService {
   }
 
   /**
-   * true ako je trenutak (ISO string ili ms) prošao; nepoznat istek (null) se ne smatra isteklim.
+   * Missing, malformed or elapsed expiry values cannot establish a valid session.
    */
   private isInPast(value: string | number | null): boolean {
     if (value === null) {
-      return false;
+      return true;
     }
     const time = typeof value === 'number' ? value : Date.parse(value);
-    return !Number.isNaN(time) && time <= Date.now();
+    return !Number.isFinite(time) || time <= Date.now();
   }
 }

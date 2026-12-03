@@ -1,0 +1,135 @@
+<section class="users-page">
+  <header class="page-header">
+    <div><h1>Korisnički računi</h1><p>Pregled i upravljanje računima zaposlenika.</p></div>
+    <button mat-flat-button color="primary" (click)="openEditor()" [disabled]="isSaving">Novi zaposlenik</button>
+  </header>
+
+  <form [formGroup]="filters" (ngSubmit)="applyFilters()" class="filters">
+    <mat-form-field appearance="outline"><mat-label>Ime, prezime ili email</mat-label>
+      <input matInput formControlName="search" maxlength="200">
+      <mat-error><app-fit-field-error [control]="filters.controls.search" /></mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline"><mat-label>Uloga</mat-label>
+      <mat-select formControlName="role">
+        <mat-option [value]="null">Sve uloge</mat-option>
+        <mat-option [value]="roles.Owner">Vlasnik</mat-option>
+        <mat-option [value]="roles.Dispatcher">Dispečer</mat-option>
+        <mat-option [value]="roles.Driver">Vozač</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline"><mat-label>Status</mat-label>
+      <mat-select formControlName="isEnabled">
+        <mat-option [value]="null">Svi računi</mat-option>
+        <mat-option [value]="true">Aktivni</mat-option>
+        <mat-option [value]="false">Neaktivni</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <button mat-stroked-button type="submit" [disabled]="isLoading">Pretraži</button>
+  </form>
+
+  @if (isLoading) { <mat-progress-bar mode="indeterminate" aria-label="Učitavanje računa" /> }
+  @if (errorMessage) { <p class="error" role="alert">{{ errorMessage }}</p> }
+  @if (actionError) { <p class="error" role="alert">{{ actionError }}</p> }
+
+  <div class="table-scroll">
+    <table mat-table [dataSource]="items">
+      <ng-container matColumnDef="name"><th mat-header-cell *matHeaderCellDef>Ime i prezime</th>
+        <td mat-cell *matCellDef="let user">{{ user.firstname }} {{ user.lastname }}</td></ng-container>
+      <ng-container matColumnDef="email"><th mat-header-cell *matHeaderCellDef>Email</th>
+        <td mat-cell *matCellDef="let user">{{ user.email }}</td></ng-container>
+      <ng-container matColumnDef="role"><th mat-header-cell *matHeaderCellDef>Uloga</th>
+        <td mat-cell *matCellDef="let user">{{ roleLabel(user.role) }}</td></ng-container>
+      <ng-container matColumnDef="enabled"><th mat-header-cell *matHeaderCellDef>Status</th>
+        <td mat-cell *matCellDef="let user">{{ user.isEnabled ? 'Aktivan' : 'Neaktivan' }}</td></ng-container>
+      <ng-container matColumnDef="driver"><th mat-header-cell *matHeaderCellDef>Vozački profil</th>
+        <td mat-cell *matCellDef="let user">{{ user.driverId ? '#' + user.driverId : 'Nije povezan' }}</td></ng-container>
+      <ng-container matColumnDef="actions"><th mat-header-cell *matHeaderCellDef>Opcije</th>
+        <td mat-cell *matCellDef="let user">
+          @if (canManage(user)) {
+            <button mat-button (click)="openEditor(user)" [disabled]="isSaving">Uredi</button>
+            <button mat-button (click)="setEnabled(user)" [disabled]="isSaving">{{ user.isEnabled ? 'Deaktiviraj' : 'Aktiviraj' }}</button>
+          } @else { <span>Zaštićen račun</span> }
+        </td></ng-container>
+      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+      <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+    </table>
+  </div>
+  @if (!isLoading && !errorMessage && items.length === 0) { <p>Nema korisnika koji odgovaraju odabranim filterima.</p> }
+  <app-fit-paginator-bar [vm]="this" />
+
+  @if (editorOpen) {
+    <mat-card class="editor">
+      <mat-card-header><mat-card-title>{{ selectedUser ? 'Uređivanje zaposlenika' : 'Novi zaposlenik' }}</mat-card-title></mat-card-header>
+      <mat-card-content>
+        @if (formError) { <p class="error" role="alert">{{ formError }}</p> }
+        <form [formGroup]="form" (ngSubmit)="save()" class="editor-form">
+          <mat-form-field appearance="outline"><mat-label>Ime</mat-label>
+            <input matInput type="text" formControlName="firstname" maxlength="100" [readonly]="isSaving">
+            <mat-error><app-fit-field-error [control]="form.controls.firstname" /></mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>Prezime</mat-label>
+            <input matInput type="text" formControlName="lastname" maxlength="100" [readonly]="isSaving">
+            <mat-error><app-fit-field-error [control]="form.controls.lastname" /></mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>Email</mat-label>
+            <input matInput type="email" formControlName="email" maxlength="200" [readonly]="isSaving">
+            <mat-error><app-fit-field-error [control]="form.controls.email" /></mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>Adresa</mat-label>
+            <input matInput type="text" formControlName="address" maxlength="200" [readonly]="isSaving">
+            <mat-error><app-fit-field-error [control]="form.controls.address" /></mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>Grad</mat-label>
+            <input matInput type="text" formControlName="city" maxlength="100" [readonly]="isSaving">
+            <mat-error><app-fit-field-error [control]="form.controls.city" /></mat-error>
+          </mat-form-field>
+          @if (!selectedUser) {
+            <mat-form-field appearance="outline"><mat-label>Početna lozinka</mat-label>
+              <input matInput type="password" formControlName="password" autocomplete="new-password" [readonly]="isSaving">
+              <mat-error><app-fit-field-error [control]="form.controls.password" /></mat-error>
+            </mat-form-field>
+            <mat-form-field appearance="outline"><mat-label>Uloga zaposlenika</mat-label>
+              <mat-select formControlName="role">
+                @for (role of employeeRoles; track role) { <mat-option [value]="role">{{ roleLabels[role] }}</mat-option> }
+              </mat-select>
+              <mat-error><app-fit-field-error [control]="form.controls.role" /></mat-error>
+            </mat-form-field>
+          }
+          <div class="form-actions">
+            <button mat-flat-button color="primary" type="submit" [disabled]="isSaving">Sačuvaj podatke</button>
+            <button mat-button type="button" (click)="closeEditor()" [disabled]="isSaving">Odustani</button>
+          </div>
+        </form>
+        @if (selectedUser; as user) {
+          <p>Promjena email adrese, uloge ili statusa opoziva postojeće korisničke sesije.</p>
+          <form [formGroup]="roleForm" (ngSubmit)="changeRole()" class="account-action">
+            <mat-form-field appearance="outline"><mat-label>Nova uloga</mat-label>
+              <mat-select formControlName="role">
+                @for (role of employeeRoles; track role) { <mat-option [value]="role">{{ roleLabels[role] }}</mat-option> }
+              </mat-select>
+              <mat-error><app-fit-field-error [control]="roleForm.controls.role" /></mat-error>
+            </mat-form-field>
+            <button mat-stroked-button type="submit" [disabled]="isSaving || roleForm.controls.role.value === user.role">Promijeni ulogu</button>
+          </form>
+          @if (user.role === roles.Driver) {
+            <h2>Vozački profil</h2>
+            <p>Prije povezivanja drugog profila potrebno je odvojiti trenutni profil.</p>
+            @if (isLoadingDrivers) { <p>Učitavanje dostupnih profila...</p> }
+            @if (driverError) { <p class="error" role="alert">{{ driverError }}</p> }
+            <form [formGroup]="driverForm" (ngSubmit)="linkDriver()" class="account-action">
+              <mat-form-field appearance="outline"><mat-label>Profil vozača</mat-label>
+                <mat-select formControlName="driverId">
+                  <mat-option [value]="null">Bez povezanog profila</mat-option>
+                  @if (user.driverId) { <mat-option [value]="user.driverId">Povezani profil #{{ user.driverId }}</mat-option> }
+                  @for (driver of drivers; track driver.id) { <mat-option [value]="driver.id">{{ driver.fullName }}</mat-option> }
+                </mat-select>
+                <mat-error><app-fit-field-error [control]="driverForm.controls.driverId" /></mat-error>
+              </mat-form-field>
+              <button mat-stroked-button type="submit" [disabled]="isSaving || isLoadingDrivers || !!driverError || driverForm.controls.driverId.value === user.driverId">Sačuvaj vezu</button>
+            </form>
+          }
+        }
+      </mat-card-content>
+    </mat-card>
+  }
+</section>

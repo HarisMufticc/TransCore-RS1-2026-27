@@ -8,6 +8,7 @@ using Market.Application.Modules.Auth.Commands.Login;
 using Market.Application.Modules.Auth.Commands.Refresh;
 using Market.Application.Modules.Auth.Commands.ResetPassword;
 using Market.Domain.Entities.Identity;
+using Market.Domain.Enums;
 using Market.Infrastructure.Common;
 using Market.Shared.Options;
 using Microsoft.AspNetCore.Identity;
@@ -41,6 +42,7 @@ public class AccountUnitTests
             Firstname = "Test",
             Lastname = "Kupac",
             Email = "kupac@test.local",
+            Role = UserRole.Dispatcher,
             IsEnabled = true
         };
         user.PasswordHash = _hasher.HashPassword(user, Password);
@@ -127,8 +129,9 @@ public class AccountUnitTests
         public int? UserId => userId;
         public string? Email => null;
         public bool IsAuthenticated => true;
-        public bool IsAdmin => false;
-        public bool IsManager => false;
-        public bool IsEmployee => false;
+        public UserRole? Role => UserRole.Dispatcher;
+        public bool IsOwner => Role == UserRole.Owner;
+        public bool IsDispatcher => Role == UserRole.Dispatcher;
+        public bool IsDriver => Role == UserRole.Driver;
     }
 }

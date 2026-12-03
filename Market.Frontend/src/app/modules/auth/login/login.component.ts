@@ -8,7 +8,6 @@ import { LoginCommand } from '../../../api-services/auth/auth-api.model';
 import { CurrentUserService } from '../../../core/services/auth/current-user.service';
 import { isSafeReturnUrl } from '../../../core/services/auth/return-url';
 import { getErrorMessage } from '../../../core/interceptors/error-logging-interceptor.service';
-import { environment } from '../../../../environments/environment';
 
 @Component({
   selector: 'app-login',
@@ -24,11 +23,9 @@ export class LoginComponent extends BaseComponent {
   private currentUser = inject(CurrentUserService);
   hidePassword = true;
 
-  // Seedani admin (Market.API DynamicDataSeeder) popunjen je samo u development buildu,
-  // radi bržeg testiranja. U production/testing buildu polja su prazna.
   form = this.fb.group({
-    email: [environment.production ? '' : 'admin@market.local', [Validators.required, Validators.email]],
-    password: [environment.production ? '' : 'Admin123!', [Validators.required]],
+    email: ['', [Validators.required, Validators.email]],
+    password: ['', [Validators.required]],
   });
 
   onSubmit(): void {

@@ -1,4 +1,8 @@
 ﻿using Market.Application.Abstractions;
+using Market.Domain.Entities.Identity;
+using Market.Domain.Enums;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Hosting;
 using Market.Application.Modules.Auth.Commands.Login;
 using Market.Shared.Constants;
 using Microsoft.AspNetCore.TestHost;
@@ -11,11 +15,13 @@ namespace Market.Tests;
 
 public class CustomWebApplicationFactory<TProgram> : WebApplicationFactory<Program>
 {
-    // Seeded accounts (see DynamicDataSeeder)
-    public const string AdminEmail = "admin@market.local";
-    public const string AdminPassword = "Admin123!";
-    public const string EmployeeEmail = "employee@market.local";
-    public const string EmployeePassword = "Employee123!";
+    // Public credentials for isolated InMemory tests only.
+    public const string OwnerEmail = "owner@transcore.test";
+    public const string OwnerPassword = "TestOnlyOwner123!";
+    public const string DispatcherEmail = "dispatcher@transcore.test";
+    public const string DispatcherPassword = "TestOnlyDispatcher123!";
+    public const string DriverEmail = "driver@transcore.test";
+    public const string DriverPassword = "TestOnlyDriver123!";
 
     /// <summary>
     /// JWT signing key used only by integration tests. appsettings.json has an empty key on purpose
@@ -43,6 +49,8 @@ public class CustomWebApplicationFactory<TProgram> : WebApplicationFactory<Progr
         // UseSetting (not ConfigureAppConfiguration): the value is visible already while Program.cs
         // registers services, and AddAPI stops the startup when Jwt:Key is missing.
         builder.UseSetting("Jwt:Key", TestJwtKey);
+        // Satisfy configuration validation without inheriting a real SQL connection.
+        builder.UseSetting("ConnectionStrings:Main", "InMemory:IntegrationTests");
         builder.UseSetting("Frontend:BaseUrl", FrontendBaseUrl);
 
         // ConfigureTestServices runs after Program.cs registrations, so it replaces LoggingEmailSender.
@@ -53,12 +61,42 @@ public class CustomWebApplicationFactory<TProgram> : WebApplicationFactory<Progr
         });
     }
 
+    protected override IHost CreateHost(IHostBuilder builder)
+    {
+        var host = base.CreateHost(builder);
+        using var scope = host.Services.CreateScope();
+        var environment = scope.ServiceProvider.GetRequiredService<IHostEnvironment>();
+        var db = scope.ServiceProvider.GetRequiredService<DatabaseContext>();
+        if (!environment.IsIntegrationTests() || !db.Database.IsInMemory())
+            throw new InvalidOperationException("Test accounts require the IntegrationTests InMemory database.");
+
+        var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<MarketUserEntity>>();
+        foreach (var (email, password, role) in new[]
+        {
+            (OwnerEmail, OwnerPassword, UserRole.Owner),
+            (DispatcherEmail, DispatcherPassword, UserRole.Dispatcher),
+            (DriverEmail, DriverPassword, UserRole.Driver)
+        })
+        {
+            if (db.Users.Any(x => x.Email == email)) continue;
+            var user = new MarketUserEntity
+            {
+                Email = email, Firstname = "Test", Lastname = role.ToString(),
+                Role = role, IsEnabled = true
+            };
+            user.PasswordHash = hasher.HashPassword(user, password);
+            db.Users.Add(user);
+        }
+        db.SaveChanges();
+        return host;
+    }
+
     /// <summary>
-    /// HTTP client with a Bearer token of the given seeded account (admin by default).
+    /// HTTP client with a Bearer token of the given isolated test account (owner by default).
     /// </summary>
     public async Task<HttpClient> GetAuthenticatedClientAsync(
-        string email = AdminEmail,
-        string password = AdminPassword)
+        string email = OwnerEmail,
+        string password = OwnerPassword)
     {
         var client = CreateClient();
         if (!_cachedTokens.TryGetValue(email, out var token))
