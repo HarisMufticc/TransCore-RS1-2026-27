@@ -62,12 +62,29 @@
 
     </a>
 
-    @if (auth.isDispatcher()) {
-      <a mat-button routerLink="/client/clients" routerLinkActive="active" ariaCurrentWhenActive="page">
-        <mat-icon>business</mat-icon>
-        Klijenti
-      </a>
-    }
+   @if (auth.isDispatcher()) {
+
+  <a mat-button
+     routerLink="/client/clients"
+     routerLinkActive="active"
+     ariaCurrentWhenActive="page">
+
+    <mat-icon>business</mat-icon>
+    Klijenti
+
+  </a>
+
+  <a mat-button
+     routerLink="/client/drivers"
+     routerLinkActive="active"
+     ariaCurrentWhenActive="page">
+
+    <mat-icon>badge</mat-icon>
+    Vozači
+
+  </a>
+
+}
 
     <app-currency-selector />
 

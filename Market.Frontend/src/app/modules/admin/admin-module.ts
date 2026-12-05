@@ -8,6 +8,7 @@ import { AdminLayoutComponent } from './admin-layout/admin-layout.component';
 import { SharedModule } from '../shared/shared-module';
 import { AccountModule } from '../account/account-module';
 import { ClientsModule } from '../clients/clients-module';
+import { DriversModule } from '../drivers/drivers-module';
 
 /**
  * Contains administrative features available to the company owner.
@@ -22,7 +23,8 @@ import { ClientsModule } from '../clients/clients-module';
     AdminRoutingModule,
     SharedModule,
     AccountModule,
-    ClientsModule
+    ClientsModule,
+    DriversModule
   ]
 })
 export class AdminModule {}

@@ -4,9 +4,18 @@ import { SharedModule } from '../shared/shared-module';
 import { ClientLayoutComponent } from './client-layout/client-layout.component';
 import { AccountModule } from '../account/account-module';
 import { ClientsModule } from '../clients/clients-module';
+import { DriversModule } from '../drivers/drivers-module';
 
 @NgModule({
-  declarations: [ClientLayoutComponent],
-  imports: [SharedModule, ClientRoutingModule, AccountModule, ClientsModule]
+  declarations: [
+    ClientLayoutComponent
+  ],
+  imports: [
+    SharedModule,
+    ClientRoutingModule,
+    AccountModule,
+    ClientsModule,
+    DriversModule
+  ]
 })
 export class ClientModule {}
