@@ -4,6 +4,7 @@ import { RouterModule, Routes } from '@angular/router';
 import { ClientLayoutComponent } from './client-layout/client-layout.component';
 import { MyProfileComponent } from '../account/my-profile/my-profile.component';
 import { ClientsComponent } from '../clients/clients.component';
+import { DriversComponent } from '../drivers/drivers.component';
 
 import { UserRole } from '../../core/services/auth/user-role';
 import { myAuthData } from '../../core/guards/my-auth-guard';
@@ -12,10 +13,19 @@ const routes: Routes = [
   {
     path: '',
     component: ClientLayoutComponent,
+
     children: [
       {
         path: 'clients',
         component: ClientsComponent,
+        data: myAuthData({
+          requireAuth: true,
+          roles: [UserRole.Dispatcher]
+        })
+      },
+      {
+        path: 'drivers',
+        component: DriversComponent,
         data: myAuthData({
           requireAuth: true,
           roles: [UserRole.Dispatcher]

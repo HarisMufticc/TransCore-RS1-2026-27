@@ -1,0 +1,133 @@
+.drivers-page {
+  padding: 24px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.page-header,
+.filters,
+.form-actions,
+.row-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.page-header {
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+
+h1 {
+  margin: 0;
+}
+
+.filters mat-form-field {
+  min-width: 180px;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+}
+
+.row-actions {
+  gap: 4px;
+  flex-wrap: nowrap;
+}
+
+/* Driver status and account association */
+
+.status-label {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.status-active {
+  background: #e8f5e9;
+  color: #1b5e20;
+}
+
+.status-inactive {
+  background: #eeeeee;
+  color: #424242;
+}
+
+.status-linked {
+  background: #e3f2fd;
+  color: #0d47a1;
+}
+
+/* Driver editor */
+
+.editor {
+  margin-top: 24px;
+}
+
+.editor mat-card-content {
+  padding-top: 24px;
+}
+
+.editor-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.form-actions,
+.account-info {
+  grid-column: 1 / -1;
+}
+
+.form-note {
+  margin: 0;
+  align-self: center;
+  font-size: 14px;
+}
+
+.account-info {
+  padding: 12px 16px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+}
+
+.account-info p {
+  margin: 8px 0 0;
+  font-size: 14px;
+}
+
+.empty-state {
+  padding: 24px;
+  text-align: center;
+}
+
+.error {
+  color: #b3261e;
+  background: #fff0f0;
+  padding: 12px;
+  border-radius: 4px;
+}
+
+/* Responsive layout */
+
+@media (max-width: 700px) {
+  .drivers-page {
+    padding: 12px;
+  }
+
+  .editor-form {
+    grid-template-columns: 1fr;
+  }
+
+  .filters mat-form-field {
+    width: 100%;
+  }
+}
