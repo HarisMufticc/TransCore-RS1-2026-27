@@ -9,6 +9,7 @@ import { SharedModule } from '../shared/shared-module';
 import { AccountModule } from '../account/account-module';
 import { ClientsModule } from '../clients/clients-module';
 import { DriversModule } from '../drivers/drivers-module';
+import { VehiclesModule } from '../vehicles/vehicles-module';
 
 /**
  * Contains administrative features available to the company owner.
@@ -24,7 +25,8 @@ import { DriversModule } from '../drivers/drivers-module';
     SharedModule,
     AccountModule,
     ClientsModule,
-    DriversModule
+    DriversModule,
+    VehiclesModule
   ]
 })
 export class AdminModule {}

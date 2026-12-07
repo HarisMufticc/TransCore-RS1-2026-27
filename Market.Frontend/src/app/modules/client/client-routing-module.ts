@@ -5,6 +5,7 @@ import { ClientLayoutComponent } from './client-layout/client-layout.component';
 import { MyProfileComponent } from '../account/my-profile/my-profile.component';
 import { ClientsComponent } from '../clients/clients.component';
 import { DriversComponent } from '../drivers/drivers.component';
+import { VehiclesComponent } from '../vehicles/vehicles.component';
 
 import { UserRole } from '../../core/services/auth/user-role';
 import { myAuthData } from '../../core/guards/my-auth-guard';
@@ -26,6 +27,14 @@ const routes: Routes = [
       {
         path: 'drivers',
         component: DriversComponent,
+        data: myAuthData({
+          requireAuth: true,
+          roles: [UserRole.Dispatcher]
+        })
+      },
+      {
+        path: 'vehicles',
+        component: VehiclesComponent,
         data: myAuthData({
           requireAuth: true,
           roles: [UserRole.Dispatcher]

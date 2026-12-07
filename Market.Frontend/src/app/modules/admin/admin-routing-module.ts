@@ -7,6 +7,7 @@ import { MyProfileComponent } from '../account/my-profile/my-profile.component';
 import { UsersComponent } from './users/users.component';
 import { ClientsComponent } from '../clients/clients.component';
 import { DriversComponent } from '../drivers/drivers.component';
+import { VehiclesComponent } from '../vehicles/vehicles.component';
 
 /**
  * Defines the administrative routes available to the company owner.
@@ -28,6 +29,10 @@ const routes: Routes = [
       {
         path: 'drivers',
         component: DriversComponent
+      },
+      {
+        path: 'vehicles',
+        component: VehiclesComponent
       },
       {
         path: 'exchange-rates',
