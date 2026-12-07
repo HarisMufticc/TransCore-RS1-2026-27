@@ -5,6 +5,7 @@ import { ClientLayoutComponent } from './client-layout/client-layout.component';
 import { AccountModule } from '../account/account-module';
 import { ClientsModule } from '../clients/clients-module';
 import { DriversModule } from '../drivers/drivers-module';
+import { VehiclesModule } from '../vehicles/vehicles-module';
 
 @NgModule({
   declarations: [
@@ -15,7 +16,8 @@ import { DriversModule } from '../drivers/drivers-module';
     ClientRoutingModule,
     AccountModule,
     ClientsModule,
-    DriversModule
+    DriversModule,
+    VehiclesModule
   ]
 })
 export class ClientModule {}
