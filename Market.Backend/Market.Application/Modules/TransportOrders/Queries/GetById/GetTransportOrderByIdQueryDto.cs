@@ -1,0 +1,25 @@
+using Market.Domain.Enums;
+
+namespace Market.Application.Modules.TransportOrders.Queries.GetById;
+
+public sealed class GetTransportOrderByIdQueryDto
+{
+    public int Id { get; init; }
+    public int ClientId { get; init; }
+    public string ClientName { get; init; } = string.Empty;
+    public string CargoDescription { get; init; } = string.Empty;
+    public string LoadingAddress { get; init; } = string.Empty;
+    public string UnloadingAddress { get; init; } = string.Empty;
+    public decimal? LoadingLatitude { get; init; }
+    public decimal? LoadingLongitude { get; init; }
+    public decimal? UnloadingLatitude { get; init; }
+    public decimal? UnloadingLongitude { get; init; }
+    public decimal? RouteDistanceKm { get; init; }
+    public DateTime PlannedStartAtUtc { get; init; }
+    public DateTime PlannedEndAtUtc { get; init; }
+    public decimal AgreedPrice { get; init; }
+    public TransportOrderStatus Status { get; init; }
+    public string? Notes { get; init; }
+    public int CreatedByUserId { get; init; }
+    public DateTime CreatedAtUtc { get; init; }
+}
