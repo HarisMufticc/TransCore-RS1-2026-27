@@ -1,3 +1,4 @@
+import { TransportOrdersComponent } from '../transport-orders/transport-orders.component';
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 
@@ -16,6 +17,11 @@ const routes: Routes = [
     component: ClientLayoutComponent,
 
     children: [
+      {
+        path: 'transport-orders',
+        component: TransportOrdersComponent,
+        data: myAuthData({ requireAuth: true, roles: [UserRole.Dispatcher] })
+      },
       {
         path: 'clients',
         component: ClientsComponent,

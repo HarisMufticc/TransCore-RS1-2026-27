@@ -1,0 +1,180 @@
+<section class="route-map">
+
+  <div class="map-toolbar">
+
+    @if (!readOnly) {
+
+      <button
+        mat-stroked-button
+        type="button"
+        [class.active-selection]="selectionMode === 'loading'"
+        [attr.aria-pressed]="selectionMode === 'loading'"
+        (click)="selectLocation('loading')">
+
+        <mat-icon>place</mat-icon>
+        Odaberi utovar
+
+      </button>
+
+      <button
+        mat-stroked-button
+        type="button"
+        [class.active-selection]="selectionMode === 'unloading'"
+        [attr.aria-pressed]="selectionMode === 'unloading'"
+        (click)="selectLocation('unloading')">
+
+        <mat-icon>place</mat-icon>
+        Odaberi istovar
+
+      </button>
+
+    }
+
+    <button
+      mat-stroked-button
+      type="button"
+      (click)="fitMap()">
+
+      <mat-icon>fit_screen</mat-icon>
+      Prikaži relaciju
+
+    </button>
+
+  </div>
+
+  @if (selectionMode !== null) {
+
+    <div class="selection-hint" role="status">
+
+      <span>
+        Kliknite na mapu za odabir mjesta
+        {{ selectionMode === 'loading'
+          ? 'utovara'
+          : 'istovara' }}.
+      </span>
+
+      <button
+        mat-button
+        type="button"
+        (click)="cancelSelection()">
+
+        Odustani
+
+      </button>
+
+    </div>
+
+  }
+
+  <div
+    #mapContainer
+    class="map-container"
+    [class.selecting-location]="selectionMode !== null"
+    aria-label="Interaktivna mapa transportne relacije">
+  </div>
+
+  @if (tileError) {
+
+    <p class="map-warning" role="status">
+      Kartografska podloga nije u potpunosti učitana.
+      Provjerite internetsku vezu.
+    </p>
+
+  }
+
+  <div class="location-summary">
+
+    <div class="location-item">
+
+      <span class="location-badge loading-badge">
+        A
+      </span>
+
+      <div class="location-details">
+
+        <strong>Mjesto utovara</strong>
+
+        @if (loadingPoint) {
+
+          <small>
+            {{ loadingPoint.latitude | number:'1.6-6' }},
+            {{ loadingPoint.longitude | number:'1.6-6' }}
+          </small>
+
+        } @else {
+
+          <small>Lokacija nije odabrana</small>
+
+        }
+
+      </div>
+
+      @if (loadingPoint && !readOnly) {
+
+        <button
+          mat-icon-button
+          type="button"
+          aria-label="Ukloni mjesto utovara"
+          (click)="clearLocation('loading')">
+
+          <mat-icon>close</mat-icon>
+
+        </button>
+
+      }
+
+    </div>
+
+    <div class="location-item">
+
+      <span class="location-badge unloading-badge">
+        B
+      </span>
+
+      <div class="location-details">
+
+        <strong>Mjesto istovara</strong>
+
+        @if (unloadingPoint) {
+
+          <small>
+            {{ unloadingPoint.latitude | number:'1.6-6' }},
+            {{ unloadingPoint.longitude | number:'1.6-6' }}
+          </small>
+
+        } @else {
+
+          <small>Lokacija nije odabrana</small>
+
+        }
+
+      </div>
+
+      @if (unloadingPoint && !readOnly) {
+
+        <button
+          mat-icon-button
+          type="button"
+          aria-label="Ukloni mjesto istovara"
+          (click)="clearLocation('unloading')">
+
+          <mat-icon>close</mat-icon>
+
+        </button>
+
+      }
+
+    </div>
+
+  </div>
+
+  @if (!readOnly) {
+
+    <p class="map-hint">
+      Odabrane markere možete pomjerati
+      radi preciznijeg određivanja lokacije.
+    </p>
+
+  }
+
+</section>

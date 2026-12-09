@@ -1,4 +1,4 @@
-﻿using Market.Application.Abstractions;
+using Market.Application.Abstractions;
 using Market.Application.Abstractions.Caching;
 using Market.Infrastructure.Caching;
 using Market.Infrastructure.Common;
@@ -65,6 +65,7 @@ public static class DependencyInjection
         AddCaching(services, configuration);
         AddExchangeRateProvider(services, configuration);
         AddEmail(services, configuration, env);
+        AddRouting(services, configuration, env);
 
         return services;
     }
@@ -172,5 +173,41 @@ public static class DependencyInjection
             client.BaseAddress = new Uri(options.FrankfurterBaseUrl.TrimEnd('/') + "/");
             client.Timeout = TimeSpan.FromSeconds(10);
         });
+    }
+    private static void AddRouting(IServiceCollection services, IConfiguration configuration, IHostEnvironment env)
+    {
+        // Match the starter's owner-bootstrap rule: credentials never come from appsettings.
+        var credentials = env.IsIntegrationTests() ? null : new ConfigurationBuilder()
+            .AddUserSecrets(System.Reflection.Assembly.Load(env.ApplicationName), optional: true)
+            .AddEnvironmentVariables()
+            .Build();
+
+        services.AddOptions<RoutingOptions>()
+            .Bind(configuration.GetSection(RoutingOptions.SectionName))
+            .PostConfigure(options =>
+            {
+                options.ApiKey = credentials?["Routing:ApiKey"];
+                // Automated integration tests must never contact an external routing provider.
+                if (env.IsIntegrationTests())
+                {
+                    options.Provider = RoutingOptions.ProviderNone;
+                    options.ApiKey = null;
+                }
+            })
+            .ValidateDataAnnotations()
+            .Validate(options => options.BaseUrl == "https://api.heigit.org/openrouteservice/",
+                "Routing BaseUrl must be the trusted HTTPS endpoint with a trailing slash.")
+            .ValidateOnStart();
+
+        services.AddSingleton<OpenRouteServiceRoutingService.RouteCache>();
+        services.AddHttpClient<IRoutingService, OpenRouteServiceRoutingService>((sp, client) =>
+        {
+            var options = sp.GetRequiredService<IOptions<RoutingOptions>>().Value;
+            client.BaseAddress = new Uri(options.BaseUrl);
+            client.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
+            client.MaxResponseContentBufferSize = 2 * 1024 * 1024;
+        })
+        .RedactLoggedHeaders(new[] { "Authorization" })
+        .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
     }
 }

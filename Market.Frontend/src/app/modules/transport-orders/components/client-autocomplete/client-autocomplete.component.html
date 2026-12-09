@@ -1,0 +1,57 @@
+<mat-form-field appearance="outline">
+  <mat-label>{{ label }}</mat-label>
+  <input
+    matInput
+    type="text"
+    autocomplete="off"
+    placeholder="Pretražite klijente po nazivu..."
+    maxlength="200"
+    [formControl]="control"
+    [required]="required"
+    [matAutocomplete]="clientOptions"
+    [attr.aria-busy]="isLoading"
+    (focus)="searchOnFocus()">
+
+  @if (control.value && !disabled) {
+    <button mat-icon-button matSuffix type="button"
+            aria-label="Poništi odabir klijenta" (click)="clear()">
+      <mat-icon>close</mat-icon>
+    </button>
+  }
+
+  <mat-autocomplete #clientOptions="matAutocomplete" [displayWith]="displayClient">
+    @for (client of clients; track client.id) {
+      <mat-option [value]="client">
+        <span class="client-name">{{ client.name }}</span>
+        @if (client.city) {
+          <span class="client-city"> — {{ client.city }}</span>
+        }
+      </mat-option>
+    }
+    @if (isLoading) {
+      <mat-option disabled>Učitavanje klijenata...</mat-option>
+    } @else if (errorMessage) {
+      <mat-option disabled>{{ errorMessage }}</mat-option>
+    } @else if (hasSearched && clients.length === 0) {
+      <mat-option disabled>Nema klijenata za unesenu pretragu.</mat-option>
+    }
+    @if (hasMoreResults) {
+      <mat-option disabled>Prikazano je prvih 10 rezultata. Precizirajte pretragu.</mat-option>
+    }
+  </mat-autocomplete>
+
+  <mat-hint>Odaberite klijenta iz ponuđene liste.</mat-hint>
+  <mat-error>Potrebno je odabrati klijenta iz liste.</mat-error>
+</mat-form-field>
+
+<div class="search-status" role="status" aria-live="polite">
+  @if (isLoading) {
+    Učitavanje klijenata...
+  } @else if (errorMessage) {
+    {{ errorMessage }}
+  } @else if (hasSearched && clients.length === 0) {
+    Nema klijenata za unesenu pretragu.
+  } @else if (hasMoreResults) {
+    Postoje dodatni rezultati. Precizirajte pretragu.
+  }
+</div>

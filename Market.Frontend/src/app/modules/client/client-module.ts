@@ -1,3 +1,4 @@
+import { TransportOrdersModule } from '../transport-orders/transport-orders-module';
 import { NgModule } from '@angular/core';
 import { ClientRoutingModule } from './client-routing-module';
 import { SharedModule } from '../shared/shared-module';
@@ -17,7 +18,8 @@ import { VehiclesModule } from '../vehicles/vehicles-module';
     AccountModule,
     ClientsModule,
     DriversModule,
-    VehiclesModule
+    VehiclesModule,
+    TransportOrdersModule
   ]
 })
 export class ClientModule {}

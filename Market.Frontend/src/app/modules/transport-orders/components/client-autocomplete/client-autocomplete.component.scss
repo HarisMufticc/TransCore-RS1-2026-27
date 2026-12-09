@@ -1,0 +1,24 @@
+:host {
+  display: block;
+}
+
+mat-form-field {
+  width: 100%;
+}
+
+.client-name {
+  font-weight: 500;
+}
+
+.client-city {
+  font-size: 0.875em;
+}
+
+.search-status {
+  font-size: 0.875rem;
+  margin-top: 4px;
+}
+
+.search-status:empty {
+  display: none;
+}

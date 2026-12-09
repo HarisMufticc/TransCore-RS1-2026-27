@@ -1,0 +1,44 @@
+using Market.Application.Modules.TransportOrders.Queries.CalculateRoute;
+using Market.Application.Modules.TransportOrders.Commands.Create;
+using Market.Application.Modules.TransportOrders.Commands.Update;
+using Market.Application.Modules.TransportOrders.Queries.GetById;
+using Market.Application.Modules.TransportOrders.Queries.List;
+using Market.Shared.Constants;
+
+namespace Market.API.Controllers;
+
+[ApiController]
+[Route("api/transport-orders")]
+[Authorize(Policy = PolicyNames.TransportManagement)]
+public sealed class TransportOrdersController(ISender sender) : ControllerBase
+{
+    [HttpPost("route")]
+    public Task<CalculateTransportRouteQueryDto> CalculateRoute(
+        [FromBody] CalculateTransportRouteQuery query, CancellationToken ct)
+        => sender.Send(query, ct);
+
+    [HttpPost]
+    public async Task<IActionResult> Create([FromBody] CreateTransportOrderCommand command, CancellationToken ct)
+    {
+        var id = await sender.Send(command, ct);
+        return CreatedAtAction(nameof(GetById), new { id }, new { id });
+    }
+
+    [HttpGet]
+    public Task<PageResult<ListTransportOrdersQueryDto>> List(
+        [FromQuery] ListTransportOrdersQuery query, CancellationToken ct)
+        => sender.Send(query, ct);
+
+    [HttpGet("{id:int}")]
+    public Task<GetTransportOrderByIdQueryDto> GetById(int id, CancellationToken ct)
+        => sender.Send(new GetTransportOrderByIdQuery { Id = id }, ct);
+
+    [HttpPut("{id:int}")]
+    public async Task<IActionResult> Update(
+        int id, [FromBody] UpdateTransportOrderCommand command, CancellationToken ct)
+    {
+        command.Id = id;
+        await sender.Send(command, ct);
+        return NoContent();
+    }
+}
