@@ -1,3 +1,4 @@
+import { TransportOrdersModule } from '../transport-orders/transport-orders-module';
 import { UsersComponent } from './users/users.component';
 import { ExchangeRatesComponent } from './finance/exchange-rates/exchange-rates.component';
 import { NgModule } from '@angular/core';
@@ -26,7 +27,8 @@ import { VehiclesModule } from '../vehicles/vehicles-module';
     AccountModule,
     ClientsModule,
     DriversModule,
-    VehiclesModule
+    VehiclesModule,
+    TransportOrdersModule
   ]
 })
 export class AdminModule {}
