@@ -23,3 +23,5 @@ mat-card-content { padding-top: 20px; }
   .filters { align-items: stretch; }
   .filters > mat-form-field, .filters > app-client-autocomplete { flex-basis: 100%; }
 }
+
+.resource-detail { display: block; font-size: 0.875rem; }

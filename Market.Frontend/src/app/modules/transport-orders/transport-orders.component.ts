@@ -1,3 +1,5 @@
+import { DialogHelperService } from '../shared/services/dialog-helper.service';
+import { DialogButton, DialogType } from '../shared/models/dialog-config.model';
 import {
   Component,
   DestroyRef,
@@ -15,6 +17,7 @@ import {
 } from '@angular/core/rxjs-interop';
 
 import {
+  EMPTY, switchMap,
   Observable,
   Subscription,
   finalize, map
@@ -29,7 +32,7 @@ import {
   ListTransportOrdersQueryDto,
   ListTransportOrdersRequest,
   GetTransportOrderByIdQueryDto,
-  CreateTransportOrderCommand, GeoCoordinate, CalculateTransportRouteQueryDto
+  AssignTransportOrderCommand, CreateTransportOrderCommand, GeoCoordinate, CalculateTransportRouteQueryDto
 } from '../../api-services/transport-orders/transport-orders-api.model';
 
 import {
@@ -60,6 +63,8 @@ export class TransportOrdersComponent
     ListTransportOrdersRequest
   >
   implements OnInit {
+
+  private readonly dialogs = inject(DialogHelperService);
 
   private readonly api = inject(TransportOrdersApiService);
 
@@ -103,6 +108,8 @@ export class TransportOrdersComponent
     'routeDistanceKm',
     'agreedPrice',
     'status',
+    'driver',
+    'vehicle',
     'actions'
   ];
 
@@ -238,6 +245,113 @@ export class TransportOrdersComponent
   savedDistanceKm: number | null = null;
 
   filterClientResetKey = 0;
+
+  assignmentOrder: GetTransportOrderByIdQueryDto | null = null;
+  isPlanning = false;
+  isAssigning = false;
+  assignmentError: string | null = null;
+
+  get isOrderActionBlocked(): boolean {
+    return this.editorOpen || this.assignmentOrder !== null || this.isSaving ||
+      this.isLoadingDetails || this.isPlanning || this.isAssigning;
+  }
+
+  canPlan(status: TransportOrderStatus): boolean { return status === TransportOrderStatus.Draft; }
+  canAssign(status: TransportOrderStatus): boolean { return status === TransportOrderStatus.Planned; }
+
+  planOrder(order: ListTransportOrdersQueryDto): void {
+    if (this.isOrderActionBlocked || !this.canPlan(order.status)) return;
+    this.isPlanning = true;
+    this.dialogs.open({
+      type: DialogType.QUESTION,
+      title: 'Planiranje naloga',
+      message: 'Planirati nalog #' + order.id + '? Nakon planiranja nacrt se više ne može uređivati.',
+      buttons: [
+        { type: DialogButton.CANCEL, label: 'Odustani' },
+        { type: DialogButton.YES, label: 'Planiraj', color: 'primary' }
+      ]
+    }).pipe(
+      switchMap(result => result?.button === DialogButton.YES ? this.api.plan(order.id) : EMPTY),
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.isPlanning = false)
+    ).subscribe({
+      next: () => {
+        this.isPlanning = false;
+        this.toaster.success('Nalog je planiran.');
+        this.loadPagedData();
+        this.loadOrderDetails(order.id, true, true);
+      },
+      error: error => { this.toaster.error(getErrorMessage(error)); this.loadPagedData(); }
+    });
+  }
+
+  openAssignment(order: ListTransportOrdersQueryDto): void {
+    if (this.isOrderActionBlocked || !this.canAssign(order.status)) return;
+    this.isLoadingDetails = true;
+    this.assignmentError = null;
+    this.api.getById(order.id).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.isLoadingDetails = false)
+    ).subscribe({
+      next: details => {
+        if (!this.canAssign(details.status)) {
+          this.toaster.error('Nalog više nije planiran. Lista je osvježena.');
+          this.loadPagedData();
+        } else this.assignmentOrder = details;
+      },
+      error: error => this.toaster.error(getErrorMessage(error))
+    });
+  }
+
+  closeAssignment(): void {
+    if (this.isAssigning || this.isLoadingDetails) return;
+    this.assignmentOrder = null;
+    this.assignmentError = null;
+  }
+
+  assignResources(payload: AssignTransportOrderCommand): void {
+    if (!this.assignmentOrder || this.isAssigning || this.isLoadingDetails) return;
+    const id = this.assignmentOrder.id;
+    this.isAssigning = true;
+    this.assignmentError = null;
+    this.api.assign(id, payload).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.isAssigning = false)
+    ).subscribe({
+      next: () => {
+        this.isAssigning = false;
+        this.assignmentOrder = null;
+        this.toaster.success('Resursi su dodijeljeni transportnom nalogu.');
+        this.loadPagedData();
+        // A failed read after a successful write must not look like an assignment failure.
+        this.loadOrderDetails(id, true, true);
+      },
+      error: error => {
+        this.assignmentError = getErrorMessage(error);
+        this.loadPagedData();
+        this.refreshAssignment(id);
+      }
+    });
+  }
+
+  private refreshAssignment(id: number): void {
+    this.isLoadingDetails = true;
+    this.api.getById(id).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.isLoadingDetails = false)
+    ).subscribe({
+      next: order => {
+        if (!this.canAssign(order.status)) {
+          this.assignmentOrder = null;
+          this.toaster.error('Status naloga je promijenjen. Forma za dodjelu je zatvorena; provjerite listu.');
+        } else this.assignmentOrder = order;
+      },
+      error: error => {
+        if (error.status === 404) this.assignmentOrder = null;
+        this.toaster.error('Stanje naloga nije ponovo učitano. Osvježite listu prije novog pokušaja.');
+      }
+    });
+  }
 
   constructor() {
     super();
@@ -396,9 +510,7 @@ export class TransportOrdersComponent
   openCreate(): void {
 
     if (
-      this.isSaving ||
-      this.isLoadingDetails ||
-      this.editorOpen
+      this.isOrderActionBlocked
     ) {
       return;
     }
@@ -434,9 +546,7 @@ export class TransportOrdersComponent
   ): void {
 
     if (
-      this.isSaving ||
-      this.isLoadingDetails ||
-      this.editorOpen
+      this.isOrderActionBlocked
     ) {
       return;
     }

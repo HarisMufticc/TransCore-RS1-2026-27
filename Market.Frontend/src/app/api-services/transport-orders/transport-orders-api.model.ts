@@ -17,6 +17,14 @@ export interface ListTransportOrdersQueryDto {
   clientId: number;
   clientName: string;
 
+  driverId: number | null;
+  driverFullName: string | null;
+
+  vehicleId: number | null;
+  vehicleRegistrationPlate: string | null;
+  vehicleBrand: string | null;
+  vehicleModel: string | null;
+
   cargoDescription: string;
 
   loadingAddress: string;
@@ -85,6 +93,11 @@ export interface CreateTransportOrderCommand {
 
 export interface UpdateTransportOrderCommand
   extends CreateTransportOrderCommand {}
+
+export interface AssignTransportOrderCommand {
+  driverId: number;
+  vehicleId: number;
+}
 
 export interface CalculateTransportRouteQuery {
   loadingLatitude: number;

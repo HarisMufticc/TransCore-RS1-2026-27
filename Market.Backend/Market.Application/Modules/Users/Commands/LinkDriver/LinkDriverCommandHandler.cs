@@ -11,12 +11,21 @@ namespace Market.Application.Modules.Users.Commands.LinkDriver;
 public sealed class LinkDriverCommandHandler(
     IAppDbContext ctx,
     IAppCurrentUser currentUser,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    ITransactionService transactionService)
     : IRequestHandler<LinkDriverCommand, Unit>
 {
     public async Task<Unit> Handle(
         LinkDriverCommand request,
         CancellationToken ct)
+    {
+        await transactionService.ExecuteSerializableAsync(
+            token => ExecuteAsync(request, token), ct);
+        return Unit.Value;
+    }
+
+    private async Task<Unit> ExecuteAsync(
+        LinkDriverCommand request, CancellationToken ct)
     {
         // Ensure that only an active owner can manage driver associations.
         await UserManagementRules.EnsureOwnerAsync(
