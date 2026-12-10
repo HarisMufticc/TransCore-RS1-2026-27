@@ -9,7 +9,8 @@ public sealed class ListTransportOrdersQueryHandler(IAppDbContext ctx)
         ListTransportOrdersQuery request,
         CancellationToken ct)
     {
-        // Keep historical clients visible while explicitly excluding deleted orders.
+        // Keep historical resources visible while
+        // explicitly excluding deleted orders.
         var query = ctx.TransportOrders
             .IgnoreQueryFilters()
             .AsNoTracking()
@@ -69,6 +70,26 @@ public sealed class ListTransportOrdersQueryHandler(IAppDbContext ctx)
 
                 ClientId = x.ClientId,
                 ClientName = x.Client.Name,
+
+                DriverId = x.DriverId,
+
+                DriverFullName = x.Driver != null
+                    ? x.Driver.FirstName + " " + x.Driver.LastName
+                    : null,
+
+                VehicleId = x.VehicleId,
+
+                VehicleRegistrationPlate = x.Vehicle != null
+                    ? x.Vehicle.RegistrationPlate
+                    : null,
+
+                VehicleBrand = x.Vehicle != null
+                    ? x.Vehicle.Brand
+                    : null,
+
+                VehicleModel = x.Vehicle != null
+                    ? x.Vehicle.Model
+                    : null,
 
                 CargoDescription = x.CargoDescription,
 

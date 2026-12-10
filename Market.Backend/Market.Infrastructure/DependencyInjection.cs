@@ -43,6 +43,9 @@ public static class DependencyInjection
         // IAppDbContext mapping
         services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<DatabaseContext>());
 
+        // Transaction service
+        services.AddScoped<ITransactionService, TransactionService>();
+
         // Identity hasher
         services.AddScoped<IPasswordHasher<MarketUserEntity>, PasswordHasher<MarketUserEntity>>();
 

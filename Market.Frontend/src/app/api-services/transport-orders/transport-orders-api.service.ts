@@ -12,6 +12,7 @@ import {
   GetTransportOrderByIdQueryDto,
   CreateTransportOrderCommand,
   UpdateTransportOrderCommand,
+  AssignTransportOrderCommand,
   CalculateTransportRouteQuery,
   CalculateTransportRouteQueryDto
 } from './transport-orders-api.model';
@@ -66,6 +67,27 @@ export class TransportOrdersApiService {
 
     return this.http.put<void>(
       `${this.baseUrl}/${id}`,
+      payload
+    );
+  }
+
+  plan(
+    id: number
+  ): Observable<void> {
+
+    return this.http.post<void>(
+      `${this.baseUrl}/${id}/plan`,
+      null
+    );
+  }
+
+  assign(
+    id: number,
+    payload: AssignTransportOrderCommand
+  ): Observable<void> {
+
+    return this.http.post<void>(
+      `${this.baseUrl}/${id}/assign`,
       payload
     );
   }

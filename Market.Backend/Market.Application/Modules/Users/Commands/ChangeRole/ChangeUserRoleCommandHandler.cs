@@ -11,12 +11,21 @@ namespace Market.Application.Modules.Users.Commands.ChangeRole;
 public sealed class ChangeUserRoleCommandHandler(
     IAppDbContext ctx,
     IAppCurrentUser currentUser,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    ITransactionService transactionService)
     : IRequestHandler<ChangeUserRoleCommand, Unit>
 {
     public async Task<Unit> Handle(
         ChangeUserRoleCommand request,
         CancellationToken ct)
+    {
+        await transactionService.ExecuteSerializableAsync(
+            token => ExecuteAsync(request, token), ct);
+        return Unit.Value;
+    }
+
+    private async Task<Unit> ExecuteAsync(
+        ChangeUserRoleCommand request, CancellationToken ct)
     {
         // Ensure that only an active owner can change employee roles.
         await UserManagementRules.EnsureOwnerAsync(

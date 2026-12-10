@@ -1,0 +1,56 @@
+<mat-card class="assignment" aria-labelledby="assignment-title">
+  <mat-card-header><mat-card-title id="assignment-title">Dodjela resursa — nalog #{{ order.id }}</mat-card-title></mat-card-header>
+  <mat-card-content>
+    <p><strong>{{ order.clientName }}</strong> · {{ order.loadingAddress }} → {{ order.unloadingAddress }}</p>
+    <p>{{ formatDate(order.plannedStartAtUtc) }} — {{ formatDate(order.plannedEndAtUtc) }} (Europe/Sarajevo)</p>
+    <p>Prikazani su aktivni resursi. Server provjerava raspoloživost i važenje registracije za cijeli termin prilikom potvrde.</p>
+    @if (errorMessage) { <p class="error" role="alert">{{ errorMessage }}</p> }
+    @if (isSaving) { <mat-progress-bar mode="indeterminate" aria-label="Dodjela resursa" /> }
+    <form [formGroup]="form" (ngSubmit)="confirm()" [attr.aria-busy]="isSaving">
+      <div class="resource-grid">
+        <div>
+          <mat-form-field appearance="outline">
+            <mat-label>Vozač</mat-label>
+            <input matInput formControlName="driver" [matAutocomplete]="driverOptions" (focus)="searchOnFocus('driver')" required autocomplete="off">
+            <button mat-icon-button matSuffix type="button" aria-label="Poništi odabir: Vozač" (click)="clear('driver')" [disabled]="isSaving"><mat-icon>close</mat-icon></button>
+            <mat-autocomplete #driverOptions="matAutocomplete" [displayWith]="displayDriver">
+              @if (drivers.loading) { <mat-option disabled>Pretraživanje...</mat-option> }
+              @for (item of drivers.items; track item.id) {
+                <mat-option [value]="item">{{ item.firstName }} {{ item.lastName }} · {{ item.phoneNumber || 'Bez telefona' }}</mat-option>
+              }
+              @if (drivers.searched && !drivers.items.length) { <mat-option disabled>Nema aktivnih resursa za ovaj pojam.</mat-option> }
+              @if (drivers.more) { <mat-option disabled>Postoji više rezultata — suzite pretragu.</mat-option> }
+            </mat-autocomplete>
+            <mat-error>Odaberite vozača iz ponuđenih rezultata.</mat-error>
+          </mat-form-field>
+          @if (drivers.error) { <p class="error" role="alert">{{ drivers.error }}</p> }
+          <span class="search-status" role="status" aria-live="polite">{{ drivers.loading ? 'Pretraživanje...' : drivers.searched ? 'Pronađeno: ' + drivers.items.length : '' }}</span>
+        </div>
+        <div>
+          <mat-form-field appearance="outline">
+            <mat-label>Vozilo</mat-label>
+            <input matInput formControlName="vehicle" [matAutocomplete]="vehicleOptions" (focus)="searchOnFocus('vehicle')" required autocomplete="off">
+            <button mat-icon-button matSuffix type="button" aria-label="Poništi odabir: Vozilo" (click)="clear('vehicle')" [disabled]="isSaving"><mat-icon>close</mat-icon></button>
+            <mat-autocomplete #vehicleOptions="matAutocomplete" [displayWith]="displayVehicle">
+              @if (vehicles.loading) { <mat-option disabled>Pretraživanje...</mat-option> }
+              @for (item of vehicles.items; track item.id) {
+                <mat-option [value]="item">{{ item.registrationPlate }} · {{ item.brand }} {{ item.model }} · registracija {{ item.registrationExpiryDate | date:'dd.MM.yyyy.' }}</mat-option>
+              }
+              @if (vehicles.searched && !vehicles.items.length) { <mat-option disabled>Nema aktivnih resursa za ovaj pojam.</mat-option> }
+              @if (vehicles.more) { <mat-option disabled>Postoji više rezultata — suzite pretragu.</mat-option> }
+            </mat-autocomplete>
+            <mat-error>Odaberite vozilo iz ponuđenih rezultata.</mat-error>
+          </mat-form-field>
+          @if (vehicles.error) { <p class="error" role="alert">{{ vehicles.error }}</p> }
+          <span class="search-status" role="status" aria-live="polite">{{ vehicles.loading ? 'Pretraživanje...' : vehicles.searched ? 'Pronađeno: ' + vehicles.items.length : '' }}</span>
+        </div>
+      </div>
+      @if (selectedDriver; as driver) { <p>Vozač: {{ driver.firstName }} {{ driver.lastName }} · Telefon: {{ driver.phoneNumber || 'Nije unesen' }}</p> }
+      @if (selectedVehicle; as vehicle) { <p>Vozilo: {{ vehicle.registrationPlate }} · {{ vehicle.brand }} {{ vehicle.model }} · Registracija važi do {{ vehicle.registrationExpiryDate | date:'dd.MM.yyyy.' }}</p> }
+      <div class="actions">
+        <button mat-flat-button color="primary" type="submit" [disabled]="isSaving || form.invalid">{{ isSaving ? 'Dodjeljivanje...' : 'Potvrdi dodjelu' }}</button>
+        <button mat-button type="button" (click)="cancelled.emit()" [disabled]="isSaving">Odustani</button>
+      </div>
+    </form>
+  </mat-card-content>
+</mat-card>

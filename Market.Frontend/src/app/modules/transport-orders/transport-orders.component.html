@@ -2,7 +2,7 @@
   <header class="page-header">
     <div><h1>Transportni nalozi</h1><p>Pregled naloga i planirane transportne relacije.</p></div>
     <button mat-flat-button color="primary" type="button" (click)="openCreate()"
-            [disabled]="editorOpen || isSaving || isLoadingDetails">Novi nalog</button>
+            [disabled]="isOrderActionBlocked">Novi nalog</button>
   </header>
 
   <form [formGroup]="filters" (ngSubmit)="applyFilters()" class="filters">
@@ -54,11 +54,23 @@
         <td mat-cell *matCellDef="let order">{{ order.agreedPrice | number:'1.2-2' }} BAM</td></ng-container>
       <ng-container matColumnDef="status"><th mat-header-cell *matHeaderCellDef>Status</th>
         <td mat-cell *matCellDef="let order">{{ getStatusLabel(order.status) }}</td></ng-container>
+      <ng-container matColumnDef="driver"><th mat-header-cell *matHeaderCellDef>Vozač</th>
+        <td mat-cell *matCellDef="let order">{{ order.driverFullName || 'Nije dodijeljen' }}</td></ng-container>
+      <ng-container matColumnDef="vehicle"><th mat-header-cell *matHeaderCellDef>Vozilo</th>
+        <td mat-cell *matCellDef="let order">{{ order.vehicleRegistrationPlate || 'Nije dodijeljeno' }}
+          @if (order.vehicleId) { <span class="resource-detail">{{ order.vehicleBrand }} {{ order.vehicleModel }}</span> }
+        </td></ng-container>
       <ng-container matColumnDef="actions"><th mat-header-cell *matHeaderCellDef>Opcije</th>
         <td mat-cell *matCellDef="let order"><div class="row-actions">
-          <button mat-button type="button" (click)="openDetails(order)" [disabled]="editorOpen || isLoadingDetails">Pregled</button>
+          <button mat-button type="button" (click)="openDetails(order)" [disabled]="isOrderActionBlocked">Pregled</button>
           @if (canEdit(order.status)) {
-            <button mat-button type="button" (click)="openEdit(order)" [disabled]="editorOpen || isLoadingDetails">Uredi</button>
+            <button mat-button type="button" (click)="openEdit(order)" [disabled]="isOrderActionBlocked">Uredi</button>
+          }
+          @if (canPlan(order.status)) {
+            <button mat-button type="button" (click)="planOrder(order)" [disabled]="isOrderActionBlocked">Planiraj</button>
+          }
+          @if (canAssign(order.status)) {
+            <button mat-button type="button" (click)="openAssignment(order)" [disabled]="isOrderActionBlocked">Dodijeli resurse</button>
           }
         </div></td></ng-container>
       <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
@@ -70,13 +82,22 @@
   }
   <app-fit-paginator-bar [vm]="this" />
 
+  @if (isPlanning) { <p role="status">Planiranje naloga...</p> }
+  @if (assignmentOrder; as order) {
+    <app-resource-assignment [order]="order" [isSaving]="isAssigning || isLoadingDetails"
+      [errorMessage]="assignmentError" (assignmentConfirmed)="assignResources($event)" (cancelled)="closeAssignment()" />
+  }
+
   @if (editorOpen) {
     <mat-card class="editor">
       <mat-card-header><mat-card-title>{{ readOnly ? 'Pregled naloga' : selectedOrderId !== null ? 'Uređivanje nacrta' : 'Novi transportni nalog' }}
         @if (selectedOrderId !== null) { #{{ selectedOrderId }} }
       </mat-card-title></mat-card-header>
       <mat-card-content>
-        @if (selectedOrder) { <p>Status: {{ getStatusLabel(selectedOrder.status) }}</p> }
+        @if (selectedOrder) {
+          <p>Status: {{ getStatusLabel(selectedOrder.status) }}</p>
+          <p>Vozač: {{ selectedOrder.driverFullName || 'Nije dodijeljen' }} · Vozilo: {{ selectedOrder.vehicleRegistrationPlate || 'Nije dodijeljeno' }} {{ selectedOrder.vehicleBrand }} {{ selectedOrder.vehicleModel }}</p>
+        }
         @if (formError) { <p class="error" role="alert">{{ formError }}</p> }
         @if (isSaving) { <mat-progress-bar mode="indeterminate" aria-label="Čuvanje naloga" /> }
         <form [formGroup]="form" (ngSubmit)="save()">

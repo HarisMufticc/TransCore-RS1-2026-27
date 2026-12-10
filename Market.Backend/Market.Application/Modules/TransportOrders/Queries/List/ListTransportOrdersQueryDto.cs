@@ -10,6 +10,18 @@ public sealed class ListTransportOrdersQueryDto
 
     public string ClientName { get; init; } = string.Empty;
 
+    public int? DriverId { get; init; }
+
+    public string? DriverFullName { get; init; }
+
+    public int? VehicleId { get; init; }
+
+    public string? VehicleRegistrationPlate { get; init; }
+
+    public string? VehicleBrand { get; init; }
+
+    public string? VehicleModel { get; init; }
+
     public string CargoDescription { get; init; } = string.Empty;
 
     public string LoadingAddress { get; init; } = string.Empty;
