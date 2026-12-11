@@ -1,6 +1,7 @@
 ﻿using Market.Domain.Entities.Transport;
 using Market.Domain.Enums;
 using Market.Application.Modules.TransportOrders.Common;
+using Market.Application.Modules.Vehicles.Common;
 
 namespace Market.Application.Modules.TransportOrders.Commands.Assign;
 
@@ -96,26 +97,9 @@ public sealed class AssignTransportOrderCommandHandler(
                 "Planirani period transporta nije ispravan.");
         }
 
-        // Convert the planned end to the business time zone.
-        var businessTimeZone =
-            TimeZoneInfo.FindSystemTimeZoneById(
-                "Europe/Sarajevo");
-
-        var plannedEndUtc = DateTime.SpecifyKind(
-            order.PlannedEndAtUtc,
-            DateTimeKind.Utc);
-
-        var plannedEndLocal =
-            TimeZoneInfo.ConvertTimeFromUtc(
-                plannedEndUtc,
-                businessTimeZone);
-
-        var plannedEndDate =
-            DateOnly.FromDateTime(plannedEndLocal);
-
         // Verify vehicle registration validity.
-        if (vehicle.RegistrationExpiryDate == default ||
-            vehicle.RegistrationExpiryDate < plannedEndDate)
+        if (!VehicleRegistrationRules.IsValidForTransport(
+            vehicle.RegistrationExpiryDate, order.PlannedEndAtUtc))
         {
             throw new MarketConflictException(
                 "Registracija vozila ne važi tokom cijelog planiranog transporta.");

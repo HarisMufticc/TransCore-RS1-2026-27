@@ -1,4 +1,5 @@
 using Market.Domain.Enums;
+using Market.Application.Modules.Vehicles.Common;
 
 namespace Market.Application.Modules.Vehicles.Commands.Update;
 
@@ -64,6 +65,29 @@ public sealed class UpdateVehicleCommandHandler(
                 throw new MarketConflictException(
                     "Vozilo s nezavršenim transportnim nalozima " +
                     "nije moguće deaktivirati.");
+            }
+        }
+
+        if (request.RegistrationExpiryDate < vehicle.RegistrationExpiryDate)
+        {
+            // Only the latest active transport end is needed to validate coverage.
+            var latestPlannedEnd = await ctx.TransportOrders
+                .Where(x =>
+                    !x.IsDeleted &&
+                    x.VehicleId == vehicle.Id &&
+                    (
+                        x.Status == TransportOrderStatus.Assigned ||
+                        x.Status == TransportOrderStatus.InProgress
+                    ))
+                .MaxAsync(x => (DateTime?)x.PlannedEndAtUtc, ct);
+
+            if (latestPlannedEnd.HasValue &&
+                !VehicleRegistrationRules.IsValidForTransport(
+                    request.RegistrationExpiryDate, latestPlannedEnd.Value))
+            {
+                throw new MarketConflictException(
+                    "Registraciju nije moguće skratiti jer ne bi važila " +
+                    "do završetka postojećih aktivnih transportnih naloga.");
             }
         }
 
