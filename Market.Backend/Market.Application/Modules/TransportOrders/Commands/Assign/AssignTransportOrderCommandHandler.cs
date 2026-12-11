@@ -1,5 +1,6 @@
 ﻿using Market.Domain.Entities.Transport;
 using Market.Domain.Enums;
+using Market.Application.Modules.TransportOrders.Common;
 
 namespace Market.Application.Modules.TransportOrders.Commands.Assign;
 
@@ -120,37 +121,14 @@ public sealed class AssignTransportOrderCommandHandler(
                 "Registracija vozila ne važi tokom cijelog planiranog transporta.");
         }
 
-        // Find overlapping active transport orders.
-        var overlappingOrders = ctx.TransportOrders
-            .Where(x =>
-                x.Id != order.Id &&
-                !x.IsDeleted &&
-                (
-                    x.Status == TransportOrderStatus.Assigned ||
-                    x.Status == TransportOrderStatus.InProgress
-                ) &&
-                x.PlannedStartAtUtc < order.PlannedEndAtUtc &&
-                x.PlannedEndAtUtc > order.PlannedStartAtUtc);
-
-        // Verify driver availability.
-        var driverIsBusy = await overlappingOrders
-            .AnyAsync(x => x.DriverId == driver.Id, ct);
-
-        if (driverIsBusy)
-        {
-            throw new MarketConflictException(
-                "Odabrani vozač je zauzet u planiranom periodu.");
-        }
-
-        // Verify vehicle availability.
-        var vehicleIsBusy = await overlappingOrders
-            .AnyAsync(x => x.VehicleId == vehicle.Id, ct);
-
-        if (vehicleIsBusy)
-        {
-            throw new MarketConflictException(
-                "Odabrano vozilo je zauzeto u planiranom periodu.");
-        }
+        await TransportResourceAvailabilityRules.EnsureResourcesAvailableAsync(
+            ctx,
+            order.Id,
+            driver.Id,
+            vehicle.Id,
+            order.PlannedStartAtUtc,
+            order.PlannedEndAtUtc,
+            ct);
 
         var previousStatus = order.Status;
         var assignedAtUtc = DateTime.UtcNow;
