@@ -1,6 +1,7 @@
 using Market.Application.Modules.TransportOrders.Commands.Create;
 ﻿using Market.Domain.Entities.Transport;
 using Market.Domain.Enums;
+using Market.Application.Modules.TransportOrders.Common;
 
 namespace Market.Application.Modules.TransportOrders.Commands.Plan;
 
@@ -46,7 +47,7 @@ public sealed class PlanTransportOrderCommandHandler(
                 "Transportni nalog nije pronađen.");
 
         // Only draft orders can be planned.
-        if (order.Status != TransportOrderStatus.Draft)
+        if (!TransportOrderStatusRules.CanTransition(order.Status, TransportOrderStatus.Planned))
         {
             throw new MarketConflictException(
                 "Moguće je planirati samo nalog u statusu nacrta.");
