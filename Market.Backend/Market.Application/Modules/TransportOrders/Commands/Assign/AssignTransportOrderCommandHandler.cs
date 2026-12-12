@@ -47,7 +47,7 @@ public sealed class AssignTransportOrderCommandHandler(
                 "Transportni nalog nije pronađen.");
 
         // Only planned orders can be assigned.
-        if (order.Status != TransportOrderStatus.Planned)
+        if (!TransportOrderStatusRules.CanTransition(order.Status, TransportOrderStatus.Assigned))
         {
             throw new MarketConflictException(
                 "Dodjela je moguća samo za nalog u statusu Planiran.");

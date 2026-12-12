@@ -90,6 +90,14 @@ public sealed class CreateTransportOrderCommandHandler(
         ct.ThrowIfCancellationRequested();
 
         ctx.TransportOrders.Add(transportOrder);
+        ctx.TransportStatusHistories.Add(new TransportStatusHistoryEntity
+        {
+            TransportOrder = transportOrder,
+            PreviousStatus = null,
+            NewStatus = TransportOrderStatus.Draft,
+            ChangedByUserId = userId,
+            ChangedAtUtc = DateTime.UtcNow
+        });
 
         await ctx.SaveChangesAsync(ct);
 
