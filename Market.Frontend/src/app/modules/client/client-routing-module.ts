@@ -1,4 +1,6 @@
 import { TransportOrdersComponent } from '../transport-orders/transport-orders.component';
+import { DriverTransportsComponent } from '../driver-transports/driver-transports.component';
+import { DriverTransportDetailsComponent } from '../driver-transports/driver-transport-details.component';
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 
@@ -17,6 +19,16 @@ const routes: Routes = [
     component: ClientLayoutComponent,
 
     children: [
+      {
+        path: 'driver-transports',
+        component: DriverTransportsComponent,
+        data: myAuthData({ requireAuth: true, roles: [UserRole.Driver] })
+      },
+      {
+        path: 'driver-transports/:id',
+        component: DriverTransportDetailsComponent,
+        data: myAuthData({ requireAuth: true, roles: [UserRole.Driver] })
+      },
       {
         path: 'transport-orders',
         component: TransportOrdersComponent,

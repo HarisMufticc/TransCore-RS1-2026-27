@@ -1,0 +1,54 @@
+<section class="transports">
+  <h1>Moji transporti</h1>
+  <form class="filters" [formGroup]="filters" (ngSubmit)="search()">
+    <mat-form-field appearance="outline">
+      <mat-label>Pretraga</mat-label>
+      <input matInput formControlName="search" maxlength="200" placeholder="ID, klijent, teret ili adresa">
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Status</mat-label>
+      <mat-select formControlName="status">
+        <mat-option [value]="null">Svi statusi</mat-option>
+        @for (status of statuses; track status.value) {
+          <mat-option [value]="status.value">{{ status.label }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <button type="submit" mat-flat-button>Pretraži</button>
+    <button type="button" mat-button (click)="filters.reset(); search()">Poništi filtere</button>
+  </form>
+  @if (isLoading) {
+    <p role="status">Učitavanje transporta…</p>
+  } @else if (errorMessage) {
+    <p role="alert">{{ errorMessage }}</p>
+  } @else {
+    <p>Planirani termini prikazani su po vremenu u Sarajevu.</p>
+    <div class="cards">
+      @for (order of items; track order.id) {
+        <mat-card appearance="outlined">
+          <mat-card-content>
+            <div class="heading">
+              <strong>#{{ order.id }} · {{ order.clientName }}</strong>
+              <span class="status" [attr.data-status]="order.status">{{ statusLabel(order.status) }}</span>
+            </div>
+            <p>{{ order.cargoDescription }}</p>
+            <dl>
+              <dt>Utovar · {{ localTime(order.plannedStartAtUtc) }}</dt>
+              <dd>{{ order.loadingAddress }}</dd>
+              <dt>Istovar · {{ localTime(order.plannedEndAtUtc) }}</dt>
+              <dd>{{ order.unloadingAddress }}</dd>
+              <dt>Vozilo</dt>
+              <dd>{{ order.vehicleRegistrationPlate || '—' }} {{ order.vehicleBrand }} {{ order.vehicleModel }}</dd>
+            </dl>
+          </mat-card-content>
+          <mat-card-actions align="end">
+            <a mat-button [routerLink]="[order.id]">Detalji naloga #{{ order.id }}</a>
+          </mat-card-actions>
+        </mat-card>
+      } @empty {
+        <p>Nema transporta za odabrane kriterije.</p>
+      }
+    </div>
+    <app-fit-paginator-bar [vm]="this" />
+  }
+</section>
