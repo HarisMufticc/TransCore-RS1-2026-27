@@ -8,6 +8,6 @@ import { TransportRouteMapComponent } from './components/transport-route-map/tra
 @NgModule({
   declarations: [ResourceAssignmentComponent, TransportOrdersComponent, ClientAutocompleteComponent, TransportRouteMapComponent],
   imports: [SharedModule],
-  exports: [TransportOrdersComponent]
+  exports: [TransportOrdersComponent, TransportRouteMapComponent]
 })
 export class TransportOrdersModule {}

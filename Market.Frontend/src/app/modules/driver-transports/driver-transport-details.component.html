@@ -1,0 +1,71 @@
+<section class="transports">
+  <a mat-button routerLink="/client/driver-transports"><mat-icon>arrow_back</mat-icon> Moji transporti</a>
+  @if (error) {
+    <p role="alert">{{ error }}</p>
+    <button mat-button (click)="load()">Pokušaj ponovo</button>
+  } @else if (order; as item) {
+    <div class="heading">
+      <h1>Transport #{{ item.id }}</h1>
+      <span class="status" [attr.data-status]="item.status">{{ statusLabel(item.status) }}</span>
+    </div>
+    <div class="details">
+      <mat-card appearance="outlined">
+        <mat-card-content>
+          <h2>{{ item.clientName }}</h2>
+          <p>{{ item.cargoDescription }}</p>
+          <dl>
+            <dt>Utovar</dt><dd>{{ item.loadingAddress }}</dd>
+            <dt>Istovar</dt><dd>{{ item.unloadingAddress }}</dd>
+            <dt>Vozilo</dt><dd>{{ item.vehicleRegistrationPlate || '—' }} {{ item.vehicleBrand }} {{ item.vehicleModel }}</dd>
+            <dt>Spremljena udaljenost</dt>
+            <dd>{{ item.routeDistanceKm == null ? 'Nije izračunata' : item.routeDistanceKm + ' km' }}</dd>
+            @if (item.endingMileageKm != null) {
+              <dt>Završna kilometraža</dt><dd>{{ item.endingMileageKm }} km</dd>
+            }
+          </dl>
+        </mat-card-content>
+      </mat-card>
+      <mat-card appearance="outlined">
+        <mat-card-content>
+          <h2>Termini po vremenu u Sarajevu</h2>
+          <dl>
+            <dt>Planirani početak</dt><dd>{{ localTime(item.plannedStartAtUtc) }}</dd>
+            <dt>Planirani završetak</dt><dd>{{ localTime(item.plannedEndAtUtc) }}</dd>
+            <dt>Stvarni početak</dt><dd>{{ localTime(item.actualStartAtUtc) }}</dd>
+            <dt>Stvarni završetak</dt><dd>{{ localTime(item.actualEndAtUtc) }}</dd>
+          </dl>
+        </mat-card-content>
+      </mat-card>
+    </div>
+    @if (item.status === status.Assigned) {
+      <div class="actions">
+        <button mat-flat-button [disabled]="busy" (click)="confirmAction()">Započni transport</button>
+      </div>
+    } @else if (item.status === status.InProgress) {
+      <div class="actions">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Završna kilometraža (km)</mat-label>
+          <input matInput type="number" inputmode="numeric" min="0" step="1" required
+                 [formControl]="mileage" [readonly]="busy">
+          @if (mileage.hasError('required')) {
+            <mat-error>Unesite završnu kilometražu.</mat-error>
+          } @else if (mileage.invalid) {
+            <mat-error>Unesite cijeli broj od 0 do 2147483647.</mat-error>
+          }
+        </mat-form-field>
+        <button mat-flat-button [disabled]="busy" (click)="confirmAction()">Završi transport</button>
+      </div>
+    }
+    <h2>Ruta transporta</h2>
+    @if (routeMessage) { <p role="status">{{ routeMessage }}</p> }
+    @if (routeResult; as result) {
+      <p>Udaljenost rute {{ result.distanceKm }} km · Procijenjeno trajanje {{ result.durationSeconds / 60 | number:'1.0-0' }} min</p>
+    }
+    @if (loadingPoint || unloadingPoint) {
+      <app-transport-route-map [readOnly]="true" [loadingPoint]="loadingPoint"
+        [unloadingPoint]="unloadingPoint" [geometry]="routeResult?.geometry ?? []" />
+    }
+  } @else {
+    <p role="status">Učitavanje naloga…</p>
+  }
+</section>

@@ -51,6 +51,14 @@
 
     </a>
 
+    @if (auth.isDriver()) {
+      <a mat-button routerLink="/client/driver-transports" routerLinkActive="active" ariaCurrentWhenActive="page">
+        <mat-icon>local_shipping</mat-icon>
+        Moji transporti
+      </a>
+    }
+
+   @if (auth.isDispatcher()) {
     <a
       mat-button
       routerLink="/converter"
@@ -62,7 +70,6 @@
 
     </a>
 
-   @if (auth.isDispatcher()) {
   <a mat-button routerLink="/client/transport-orders" routerLinkActive="active" ariaCurrentWhenActive="page">
     <mat-icon>assignment</mat-icon>
     Transportni nalozi
@@ -99,9 +106,8 @@
 
   </a>
 
-}
-
     <app-currency-selector />
+}
 
     <a
       mat-button
