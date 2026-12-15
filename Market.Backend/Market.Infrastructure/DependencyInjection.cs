@@ -65,6 +65,9 @@ public static class DependencyInjection
         // Shared file storage in wwwroot/uploads
         services.AddSingleton<IFileStorage, LocalFileStorage>();
 
+        // Private file storage for authorized CMR document operations.
+        services.AddSingleton<ICmrFileStorage, CmrFileStorage>();
+
         AddCaching(services, configuration);
         AddExchangeRateProvider(services, configuration);
         AddEmail(services, configuration, env);
