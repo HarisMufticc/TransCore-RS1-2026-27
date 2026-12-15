@@ -193,6 +193,9 @@
             </button>
           </div>
         </form>
+        @if (selectedOrder && !isLoadingDetails) {
+          <app-cmr-documents [transportOrderId]="selectedOrder.id" [transportStatus]="selectedOrder.status" />
+        }
       </mat-card-content>
     </mat-card>
   }

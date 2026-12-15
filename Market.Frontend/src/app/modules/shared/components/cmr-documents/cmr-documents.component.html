@@ -1,0 +1,94 @@
+<section class="cmr-documents">
+  <div class="row">
+    <h2>CMR dokumentacija</h2>
+    <span>Nalog #{{ transportOrderId }}</span>
+  </div>
+  @if (uploadSuccess) { <p role="status">{{ uploadSuccess }}</p> }
+  @if (uploadError) { <p role="alert">{{ uploadError }}</p> }
+  @if (loading) {
+    <mat-progress-bar mode="indeterminate" aria-label="Učitavanje CMR dokumentacije" />
+  } @else if (error) {
+    <p role="alert">{{ error }}</p>
+    <button type="button" mat-stroked-button (click)="loadDocuments()">Pokušaj ponovo</button>
+  } @else if (documentsLoaded) {
+    @if (canUpload || uploading) {
+      <div class="submission">
+        <p>Odaberite PDF, JPG ili PNG datoteku do 10 MiB.</p>
+        <input hidden #picker type="file" accept=".pdf,.jpg,.jpeg,.png" (change)="onFileSelected($event)">
+        @if (selectedFile; as file) {
+          <p><strong>{{ file.name }}</strong> · {{ formatSize(file.size) }}</p>
+        }
+        @if (fileError) { <p role="alert">{{ fileError }}</p> }
+        @if (uploading) {
+          <mat-progress-bar [mode]="uploadProgress === null ? 'indeterminate' : 'determinate'"
+            [value]="uploadProgress ?? 0" aria-label="Prijenos CMR dokumenta" />
+          <p role="status">{{ processingUpload ? 'Server obrađuje dokument…' : 'Prijenos dokumenta…' }}
+            @if (uploadProgress !== null) { {{ uploadProgress }}% }
+          </p>
+        } @else {
+          <div class="row">
+            <button type="button" mat-stroked-button (click)="picker.click()">
+              <mat-icon>attach_file</mat-icon>{{ selectedFile ? 'Promijeni datoteku' : 'Odaberi datoteku' }}
+            </button>
+            @if (selectedFile) {
+              <button type="button" mat-button (click)="clearSelectedFile()">Odustani</button>
+              <button type="button" mat-flat-button (click)="uploadDocument()">
+                <mat-icon>upload</mat-icon>Dostavi CMR
+              </button>
+            }
+          </div>
+        }
+      </div>
+    } @else if (uploadRestrictionMessage) {
+      <p>{{ uploadRestrictionMessage }}</p>
+    }
+    @if (documents.length) { <h3>Historija verzija</h3> }
+    @if (documentError) { <p role="alert">{{ documentError }}</p> }
+    @for (doc of documents; track doc.id) {
+      <article>
+        <div class="row">
+          <strong>Verzija {{ doc.versionNumber }}{{ doc.isLatestVersion ? ' · Najnovija' : '' }}</strong>
+          <span class="badge" [class.rejected]="doc.reviewStatus === reviewStatus.Rejected"
+            [class.accepted]="doc.reviewStatus === reviewStatus.Accepted">
+            {{ getReviewStatusLabel(doc.reviewStatus) }}
+          </span>
+        </div>
+        <p><strong>{{ doc.originalFileName }}</strong> · {{ formatSize(doc.fileSizeBytes) }}</p>
+        <p>Dostavio: {{ doc.uploadedByName }} · {{ formatDate(doc.uploadedAtUtc) }} (Sarajevo)</p>
+        @if (doc.reviewedByName || doc.reviewedAtUtc) {
+          <p>Pregled: {{ doc.reviewedByName || '—' }}
+            @if (doc.reviewedAtUtc) { · {{ formatDate(doc.reviewedAtUtc) }} (Sarajevo) }
+          </p>
+        }
+        @if (doc.rejectionReason) {
+          <p class="reason"><strong>Razlog odbijanja:</strong> {{ doc.rejectionReason }}</p>
+        }
+        <div class="row">
+          <button type="button" mat-stroked-button [disabled]="busyDocumentId !== null" (click)="openDocument(doc)">
+            <mat-icon>download</mat-icon>Preuzmi
+          </button>
+          @if (doc.contentType === 'image/jpeg' || doc.contentType === 'image/png') {
+            <button type="button" mat-button [disabled]="busyDocumentId !== null" (click)="openDocument(doc, true)">
+              <mat-icon>visibility</mat-icon>Pregled slike
+            </button>
+          }
+        </div>
+        @if (busyDocumentId === doc.id) {
+          <mat-progress-bar mode="indeterminate" aria-label="Učitavanje datoteke" />
+        }
+      </article>
+    } @empty {
+      <p>Za ovaj nalog još nema CMR dokumenata.</p>
+    }
+  }
+</section>
+
+<ng-template #imagePreview let-image>
+  <h2 mat-dialog-title>Pregled CMR dokumenta</h2>
+  <mat-dialog-content>
+    <img [src]="image.url" [alt]="image.name" (error)="previewFailed()">
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button type="button" mat-button mat-dialog-close>Zatvori</button>
+  </mat-dialog-actions>
+</ng-template>

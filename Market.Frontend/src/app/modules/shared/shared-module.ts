@@ -1,3 +1,4 @@
+import { CmrDocumentsComponent } from './components/cmr-documents/cmr-documents.component';
 import { CurrencySelectorComponent } from './components/currency-selector/currency-selector.component';
 import { MoneyPipe } from './pipes/money.pipe';
 import { NgModule } from '@angular/core';
@@ -18,6 +19,7 @@ import { ApiUrlPipe } from './pipes/api-url.pipe';
 
 @NgModule({
   declarations: [
+    CmrDocumentsComponent,
     CurrencySelectorComponent,
     MoneyPipe,
     FitPaginatorBarComponent,
@@ -39,6 +41,7 @@ import { ApiUrlPipe } from './pipes/api-url.pipe';
     DialogHelperService
   ],
   exports:[
+    CmrDocumentsComponent,
     CurrencySelectorComponent,
     MoneyPipe,
     FitPaginatorBarComponent,
