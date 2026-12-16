@@ -1,0 +1,19 @@
+section { max-width: 1050px; margin: auto; padding: 1rem; overflow-wrap: anywhere; }
+header, .actions { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+header { justify-content: space-between; }
+h1, h2 { margin: 0; }
+h2 { font-size: 1.1rem; }
+mat-card, mat-progress-bar { margin-top: 1rem; }
+span {
+  background: var(--mat-sys-secondary-container, #e1eaff);
+  color: var(--mat-sys-on-secondary-container, #18345a);
+  padding: .25rem .75rem;
+  border-radius: 1rem;
+}
+[role="alert"] { color: var(--mat-sys-error, #a11b17); }
+@media (max-width: 540px) {
+  section { padding: .5rem; }
+  h1 { font-size: 1.4rem; }
+  .actions > * { width: 100%; min-height: 44px; }
+  mat-card-content { padding-inline: .65rem; }
+}

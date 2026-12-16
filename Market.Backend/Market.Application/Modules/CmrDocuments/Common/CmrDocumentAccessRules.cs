@@ -1,4 +1,5 @@
 ﻿using Market.Application.Modules.DriverTransports.Common;
+using Market.Domain.Entities.Documents;
 using Market.Domain.Entities.Transport;
 using Market.Domain.Enums;
 
@@ -9,6 +10,41 @@ namespace Market.Application.Modules.CmrDocuments.Common;
 /// </summary>
 public static class CmrDocumentAccessRules
 {
+    public static void EnsureDispatcher(IAppCurrentUser currentUser)
+    {
+        if (currentUser.UserId is null)
+            throw new MarketUnauthorizedException("Korisnik nije autentifikovan.");
+
+        if (!currentUser.IsDispatcher)
+            throw new MarketForbiddenException("Samo dispečer može odlučivati o CMR dokumentaciji.");
+    }
+
+    // Call within the same serializable transaction as the decision.
+    public static async Task<CmrDocumentEntity> GetDocumentForReviewAsync(
+        IAppDbContext ctx, IAppCurrentUser currentUser, int orderId, int documentId, CancellationToken ct)
+    {
+        EnsureDispatcher(currentUser);
+
+        var result = await ctx.CmrDocuments
+            .Where(x => !x.IsDeleted && !x.TransportOrder.IsDeleted &&
+                x.TransportOrderId == orderId && x.Id == documentId)
+            .Select(x => new { Document = x, x.TransportOrder.Status })
+            .SingleOrDefaultAsync(ct)
+            ?? throw new MarketNotFoundException("CMR dokument nije pronađen.");
+
+        if (result.Status != TransportOrderStatus.Completed)
+            throw new MarketConflictException("Pregled je moguć samo za izvršen transport.");
+
+        if (await ctx.CmrDocuments.AnyAsync(x => !x.IsDeleted &&
+            x.TransportOrderId == orderId && x.VersionNumber > result.Document.VersionNumber, ct))
+            throw new MarketConflictException("Pregledati se može samo najnovija verzija CMR dokumenta.");
+
+        if (result.Document.ReviewStatus != CmrReviewStatus.PendingReview)
+            throw new MarketConflictException("Odluka o ovom CMR dokumentu je već donesena.");
+
+        return result.Document;
+    }
+
     /// <summary>
     /// Returns transport orders accessible to the current user.
     /// Owners and dispatchers can access all non-deleted orders,

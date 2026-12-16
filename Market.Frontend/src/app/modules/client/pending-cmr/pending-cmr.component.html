@@ -1,0 +1,43 @@
+<section>
+  <header>
+    <h1>Pregled CMR dokumenata</h1>
+    <button type="button" mat-stroked-button (click)="refresh()" [disabled]="loading">
+      <mat-icon>refresh</mat-icon>Osvježi
+    </button>
+  </header>
+  @if (feedback) {
+    <p [attr.role]="feedback.failed ? 'alert' : 'status'">{{ feedback.message }}</p>
+  }
+  @if (loading) {
+    <mat-progress-bar mode="indeterminate" aria-label="Učitavanje dokumenata" />
+  } @else if (error) {
+    <p role="alert">{{ error }}</p>
+    <button type="button" mat-button (click)="refresh()">Pokušaj ponovo</button>
+  } @else {
+    @for (doc of items; track doc.id) {
+      <mat-card appearance="outlined">
+        <mat-card-content>
+          <header>
+            <h2>Nalog #{{ doc.transportOrderId }} · Verzija {{ doc.versionNumber }}</h2>
+            <span>Na pregledu</span>
+          </header>
+          <p><strong>{{ doc.originalFileName }}</strong></p>
+          <p>Dostavio: {{ doc.uploadedByName }} · {{ date(doc.uploadedAtUtc) }} (Sarajevo)</p>
+          <div class="actions">
+            <a mat-button routerLink="/client/transport-orders" [queryParams]="{ orderId: doc.transportOrderId }">Detalji naloga</a>
+            <button type="button" mat-flat-button [attr.aria-expanded]="selectedId === doc.id"
+              (click)="selectedId = selectedId === doc.id ? null : doc.id">
+              {{ selectedId === doc.id ? 'Zatvori pregled' : 'Pregledaj dokument' }}
+            </button>
+          </div>
+          @if (selectedId === doc.id) {
+            <app-cmr-documents [transportOrderId]="doc.transportOrderId" [transportStatus]="completed"
+              (reviewFinished)="refresh($event)" />
+          }
+        </mat-card-content>
+      </mat-card>
+    } @empty {
+      <p role="status">Nema CMR dokumenata koji čekaju pregled.</p>
+    }
+  }
+</section>

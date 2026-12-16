@@ -40,3 +40,18 @@ export interface GetCmrDocumentsResponse {
 export interface UploadCmrDocumentResponse {
   id: number;
 }
+
+/** A CMR document awaiting dispatcher review. */
+export interface PendingCmrDocumentDto {
+  id: number;
+  transportOrderId: number;
+  versionNumber: number;
+  originalFileName: string;
+  uploadedAtUtc: string;
+  uploadedByName: string;
+}
+
+/** Order and document identifiers are supplied in the URL. */
+export interface RejectCmrDocumentCommand {
+  rejectionReason: string;
+}

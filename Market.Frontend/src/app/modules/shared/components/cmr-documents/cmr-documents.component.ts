@@ -1,6 +1,8 @@
 import {
   Component,
   DestroyRef,
+  EventEmitter,
+  Output,
   inject,
   Input,
   OnChanges,
@@ -13,6 +15,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize, Subscription } from 'rxjs';
 import { HttpEventType } from '@angular/common/http';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { FormControl } from '@angular/forms';
+import { AuthFacadeService } from '../../../../core/services/auth/auth-facade.service';
 
 import {
   TransportOrderStatus
@@ -46,6 +50,64 @@ export class CmrDocumentsComponent implements OnChanges {
   private readonly api = inject(CmrDocumentsApiService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly dialog = inject(MatDialog);
+  private readonly auth = inject(AuthFacadeService);
+  private reviewRequest?: Subscription;
+  private reviewDialog?: MatDialogRef<unknown>;
+  @ViewChild('decision') private decision!: TemplateRef<unknown>;
+  @Output() reviewFinished = new EventEmitter<{ message: string; failed: boolean }>();
+  reviewing = false;
+  reviewMessage = '';
+  reviewError = '';
+  readonly reason = new FormControl('', {
+    nonNullable: true,
+    validators: control => {
+      const value = control.value.trim();
+      return !value ? { required: true } : value.length > 1000 ? { maxlength: true } : null;
+    }
+  });
+
+  canReview(doc: GetCmrDocumentsResponse): boolean {
+    return this.auth.isDispatcher() && this.transportStatus === TransportOrderStatus.Completed &&
+      doc.transportOrderId === this.transportOrderId && doc.isLatestVersion &&
+      doc.reviewStatus === CmrReviewStatus.PendingReview;
+  }
+
+  confirmReview(doc: GetCmrDocumentsResponse, reject: boolean): void {
+    if (this.reviewing || this.reviewDialog || !this.canReview(doc)) return;
+    this.reason.reset();
+    const dialog = this.dialog.open(this.decision, {
+      width: '460px', maxWidth: '94vw', data: { doc, reject }
+    });
+    this.reviewDialog = dialog;
+    dialog.afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(confirmed => {
+      if (this.reviewDialog !== dialog) return;
+      this.reviewDialog = undefined;
+      if (!confirmed || !this.canReview(doc) || (reject && this.reason.invalid)) return;
+
+      this.reviewMessage = this.reviewError = '';
+      this.reviewing = true;
+      const request = reject
+        ? this.api.reject(doc.transportOrderId, doc.id, { rejectionReason: this.reason.value.trim() })
+        : this.api.accept(doc.transportOrderId, doc.id);
+      this.reviewRequest = request.pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.reviewing = false)
+      ).subscribe({
+        next: () => {
+          this.reviewMessage = reject ? 'CMR dokument je odbijen.' : 'CMR dokument je prihvaćen.';
+          this.loadDocuments();
+          this.reviewFinished.emit({ message: this.reviewMessage, failed: false });
+        },
+        error: error => {
+          this.reviewError = error.status === 0
+            ? 'Odluka nije potvrđena. Provjerite trenutno stanje dokumenta.'
+            : getErrorMessage(error);
+          this.loadDocuments();
+          this.reviewFinished.emit({ message: this.reviewError, failed: true });
+        }
+      });
+    });
+  }
   private fileRequest?: Subscription;
   private previewDialog?: MatDialogRef<unknown>;
   @ViewChild('imagePreview') private imagePreview!: TemplateRef<unknown>;
@@ -59,6 +121,7 @@ export class CmrDocumentsComponent implements OnChanges {
 
   constructor() {
     this.destroyRef.onDestroy(() => this.previewDialog?.close());
+    this.destroyRef.onDestroy(() => this.reviewDialog?.close());
   }
 
   formatDate(value: string): string {
@@ -165,6 +228,10 @@ export class CmrDocumentsComponent implements OnChanges {
   ngOnChanges(changes: SimpleChanges): void {
 
     if (changes['transportOrderId']) {
+      this.reviewRequest?.unsubscribe();
+      this.reviewDialog?.close();
+      this.reviewDialog = undefined;
+      this.reviewMessage = this.reviewError = '';
       this.fileRequest?.unsubscribe();
       this.previewDialog?.close();
       this.documentError = '';
