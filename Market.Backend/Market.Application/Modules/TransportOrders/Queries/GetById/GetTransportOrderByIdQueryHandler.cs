@@ -1,5 +1,7 @@
 namespace Market.Application.Modules.TransportOrders.Queries.GetById;
 
+using Market.Domain.Enums;
+
 public sealed class GetTransportOrderByIdQueryHandler(IAppDbContext ctx)
     : IRequestHandler<GetTransportOrderByIdQuery, GetTransportOrderByIdQueryDto>
 {
@@ -64,6 +66,24 @@ public sealed class GetTransportOrderByIdQueryHandler(IAppDbContext ctx)
                 AgreedPrice = x.AgreedPrice,
 
                 Status = x.Status,
+
+                LatestCmrReviewStatus = x.CmrDocuments
+                    .Where(d => !d.IsDeleted)
+                    .OrderByDescending(d => d.VersionNumber)
+                    .Select(d => (CmrReviewStatus?)d.ReviewStatus)
+                    .FirstOrDefault(),
+
+                ClosedByUserId = x.StatusHistories
+                    .Where(h => !h.IsDeleted && h.NewStatus == TransportOrderStatus.Closed)
+                    .OrderByDescending(h => h.Id)
+                    .Select(h => (int?)h.ChangedByUserId)
+                    .FirstOrDefault(),
+
+                ClosedAtUtc = x.StatusHistories
+                    .Where(h => !h.IsDeleted && h.NewStatus == TransportOrderStatus.Closed)
+                    .OrderByDescending(h => h.Id)
+                    .Select(h => (DateTime?)DateTime.SpecifyKind(h.ChangedAtUtc, DateTimeKind.Utc))
+                    .FirstOrDefault(),
 
                 Notes = x.Notes,
 

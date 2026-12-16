@@ -1,5 +1,7 @@
 using Market.Domain.Enums;
 
+using Market.Application.Modules.TransportOrders.Common;
+
 namespace Market.Application.Modules.TransportOrders.Queries.GetById;
 
 public sealed class GetTransportOrderByIdQueryDto
@@ -45,6 +47,12 @@ public sealed class GetTransportOrderByIdQueryDto
     public decimal AgreedPrice { get; init; }
 
     public TransportOrderStatus Status { get; init; }
+
+    public CmrReviewStatus? LatestCmrReviewStatus { get; init; }
+    public string? ClosureBlockReason => TransportOrderClosureRules.GetBlockReason(Status, LatestCmrReviewStatus);
+    public bool CanClose => ClosureBlockReason is null;
+    public int? ClosedByUserId { get; init; }
+    public DateTime? ClosedAtUtc { get; init; }
 
     public string? Notes { get; init; }
 
