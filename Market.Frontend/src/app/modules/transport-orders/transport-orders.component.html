@@ -188,13 +188,44 @@
                 {{ isSaving ? 'Čuvanje...' : 'Sačuvaj nalog' }}
               </button>
             }
-            <button mat-button type="button" (click)="closeEditor()" [disabled]="isSaving || isLoadingDetails">
+            <button mat-button type="button" (click)="closeEditor()" [disabled]="isSaving || isLoadingDetails || isClosing || refreshingClosure">
               {{ readOnly ? 'Zatvori pregled' : 'Odustani' }}
             </button>
           </div>
         </form>
         @if (selectedOrder && !isLoadingDetails) {
-          <app-cmr-documents [transportOrderId]="selectedOrder.id" [transportStatus]="selectedOrder.status" />
+          <app-cmr-documents #cmr [transportOrderId]="selectedOrder.id" [transportStatus]="selectedOrder.status"
+            (reviewFinished)="refreshClosure(selectedOrder.id)" />
+          @if (auth.isOwner() || auth.isDispatcher()) {
+            <section class="closure">
+              @if (isClosing || refreshingClosure) {
+                <mat-progress-bar mode="indeterminate" aria-label="Provjera statusa naloga" />
+              }
+              @if (closureError) {
+                <p class="error" role="alert">{{ closureError }}</p>
+                <button mat-button type="button" (click)="refreshClosure(selectedOrder.id)">Pokušaj ponovo</button>
+              } @else {
+                <p>Posljednji CMR: {{ selectedOrder.latestCmrReviewStatus === null
+                  ? 'Nije dostavljen' : cmr.getReviewStatusLabel(selectedOrder.latestCmrReviewStatus) }}</p>
+                @if (selectedOrder.status === TransportOrderStatus.Completed) {
+                  @if (!selectedOrder.canClose && selectedOrder.closureBlockReason) {
+                    <p class="notice" role="status">{{ selectedOrder.closureBlockReason }}</p>
+                  }
+                  <button mat-flat-button type="button" (click)="closeOrder(selectedOrder)"
+                    [disabled]="!selectedOrder.canClose || isClosing || refreshingClosure || cmr.reviewing">
+                    <mat-icon>lock</mat-icon>Zatvori nalog
+                  </button>
+                } @else if (selectedOrder.status === TransportOrderStatus.Closed) {
+                  <p role="status"><strong>Zatvoren</strong>
+                    @if (selectedOrder.closedAtUtc) { · {{ cmr.formatDate(selectedOrder.closedAtUtc) }} (Sarajevo) }
+                  </p>
+                  @if (selectedOrder.closedByUserId; as userId) {
+                    <p>Nalog zatvorio: {{ auth.currentUser()?.userId === userId ? auth.currentUser()?.email : 'Korisnik #' + userId }}</p>
+                  }
+                }
+              }
+            </section>
+          }
         }
       </mat-card-content>
     </mat-card>

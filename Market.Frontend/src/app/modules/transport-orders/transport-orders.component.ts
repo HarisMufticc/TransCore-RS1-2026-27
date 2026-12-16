@@ -1,4 +1,5 @@
 import { DialogHelperService } from '../shared/services/dialog-helper.service';
+import { AuthFacadeService } from '../../core/services/auth/auth-facade.service';
 import { ActivatedRoute } from '@angular/router';
 import { DialogButton, DialogType } from '../shared/models/dialog-config.model';
 import {
@@ -66,6 +67,10 @@ export class TransportOrdersComponent
   implements OnInit {
 
   private readonly dialogs = inject(DialogHelperService);
+  readonly auth = inject(AuthFacadeService);
+  isClosing = false;
+  refreshingClosure = false;
+  closureError = '';
 
   private readonly api = inject(TransportOrdersApiService);
 
@@ -259,6 +264,52 @@ export class TransportOrdersComponent
 
   canPlan(status: TransportOrderStatus): boolean { return status === TransportOrderStatus.Draft; }
   canAssign(status: TransportOrderStatus): boolean { return status === TransportOrderStatus.Planned; }
+
+  closeOrder(order: GetTransportOrderByIdQueryDto): void {
+    if (this.isClosing || this.refreshingClosure || this.closureError || this.selectedOrder !== order ||
+        !(this.auth.isOwner() || this.auth.isDispatcher()) ||
+        order.status !== TransportOrderStatus.Completed || !order.canClose) return;
+
+    this.isClosing = true;
+    this.dialogs.open({
+      type: DialogType.QUESTION,
+      title: 'Zatvaranje naloga',
+      message: `Želite li trajno zatvoriti nalog #${order.id}? Nakon zatvaranja izmjene više neće biti moguće.`,
+      buttons: [
+        { type: DialogButton.CANCEL, label: 'Odustani' },
+        { type: DialogButton.YES, label: 'Potvrdi zatvaranje', color: 'primary' }
+      ]
+    }).pipe(
+      switchMap(result => result?.button === DialogButton.YES ? this.api.close(order.id) : EMPTY),
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.isClosing = false)
+    ).subscribe({
+      next: () => {
+        this.toaster.success('Transportni nalog je zatvoren.');
+        this.refreshClosure(order.id);
+      },
+      error: error => {
+        this.toaster.error(error.status === 0
+          ? 'Odgovor servera nije primljen. Provjerite status naloga.'
+          : getErrorMessage(error));
+        this.refreshClosure(order.id);
+      }
+    });
+  }
+
+  refreshClosure(id: number): void {
+    if (this.selectedOrder?.id !== id || this.refreshingClosure) return;
+    this.refreshingClosure = true;
+    this.closureError = '';
+    this.loadPagedData();
+    this.api.getById(id).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.refreshingClosure = false)
+    ).subscribe({
+      next: details => this.selectedOrder = details,
+      error: error => this.closureError = getErrorMessage(error)
+    });
+  }
 
   planOrder(order: ListTransportOrdersQueryDto): void {
     if (this.isOrderActionBlocked || !this.canPlan(order.status)) return;
@@ -651,7 +702,7 @@ export class TransportOrdersComponent
 
   closeEditor(): void {
 
-    if (this.isSaving || this.isLoadingDetails) {
+    if (this.isSaving || this.isLoadingDetails || this.isClosing || this.refreshingClosure) {
       return;
     }
 
@@ -661,6 +712,7 @@ export class TransportOrdersComponent
   }
 
   private resetEditor(): void {
+    this.closureError = '';
 
     this.form.enable({ emitEvent: false });
 

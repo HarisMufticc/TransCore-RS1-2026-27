@@ -1,4 +1,5 @@
 import { BasePagedQuery } from '../../core/models/paging/base-paged-query';
+import { CmrReviewStatus } from '../cmr-documents/cmr-documents-api.model';
 import { PageResult } from '../../core/models/paging/page-result';
 
 export enum TransportOrderStatus {
@@ -57,6 +58,12 @@ export type ListTransportOrdersResponse =
 
 export interface GetTransportOrderByIdQueryDto
   extends ListTransportOrdersQueryDto {
+
+  latestCmrReviewStatus: CmrReviewStatus | null;
+  canClose: boolean;
+  closureBlockReason: string | null;
+  closedByUserId: number | null;
+  closedAtUtc: string | null;
 
   loadingLatitude: number | null;
   loadingLongitude: number | null;
