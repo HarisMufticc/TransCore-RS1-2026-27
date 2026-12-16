@@ -1,4 +1,7 @@
 ﻿using Market.Application.Modules.CmrDocuments.Commands.Upload;
+using Market.Application.Modules.CmrDocuments.Commands.Accept;
+using Market.Application.Modules.CmrDocuments.Commands.Reject;
+using Market.Application.Modules.CmrDocuments.Queries.Pending;
 using Market.Application.Modules.CmrDocuments.Queries.GetDocuments;
 using Market.Application.Modules.CmrDocuments.Queries.Download;
 using Market.Domain.Entities.Documents;
@@ -19,6 +22,34 @@ namespace Market.API.Controllers;
 public sealed class CmrDocumentsController(ISender sender)
     : ControllerBase
 {
+    [HttpGet("~/api/cmr-documents/pending")]
+    [Authorize(Policy = PolicyNames.Dispatcher)]
+    public Task<List<PendingCmrDocumentDto>> Pending(CancellationToken ct)
+        => sender.Send(new GetPendingCmrDocumentsQuery(), ct);
+
+    [HttpPost("{documentId:int}/accept")]
+    [Authorize(Policy = PolicyNames.Dispatcher)]
+    public async Task<IActionResult> Accept(int transportOrderId, int documentId, CancellationToken ct)
+    {
+        await sender.Send(new AcceptCmrDocumentCommand
+        {
+            TransportOrderId = transportOrderId,
+            DocumentId = documentId
+        }, ct);
+        return NoContent();
+    }
+
+    [HttpPost("{documentId:int}/reject")]
+    [Authorize(Policy = PolicyNames.Dispatcher)]
+    public async Task<IActionResult> Reject(int transportOrderId, int documentId,
+        [FromBody] RejectCmrDocumentCommand command, CancellationToken ct)
+    {
+        command.TransportOrderId = transportOrderId;
+        command.DocumentId = documentId;
+        await sender.Send(command, ct);
+        return NoContent();
+    }
+
     // Allow additional space for multipart form headers and boundaries.
     private const long MaxRequestSizeBytes =
         CmrDocumentEntity.Constraints.MaxFileSizeBytes
