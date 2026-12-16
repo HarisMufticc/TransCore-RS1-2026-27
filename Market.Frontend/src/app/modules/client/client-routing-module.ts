@@ -4,6 +4,7 @@ import { DriverTransportDetailsComponent } from '../driver-transports/driver-tra
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 
+import { PendingCmrComponent } from './pending-cmr/pending-cmr.component';
 import { ClientLayoutComponent } from './client-layout/client-layout.component';
 import { MyProfileComponent } from '../account/my-profile/my-profile.component';
 import { ClientsComponent } from '../clients/clients.component';
@@ -19,6 +20,11 @@ const routes: Routes = [
     component: ClientLayoutComponent,
 
     children: [
+      {
+        path: 'cmr-review',
+        component: PendingCmrComponent,
+        data: myAuthData({ requireAuth: true, roles: [UserRole.Dispatcher] })
+      },
       {
         path: 'driver-transports',
         component: DriverTransportsComponent,

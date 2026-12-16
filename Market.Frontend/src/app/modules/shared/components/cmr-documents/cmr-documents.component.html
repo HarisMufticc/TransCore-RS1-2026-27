@@ -3,6 +3,9 @@
     <h2>CMR dokumentacija</h2>
     <span>Nalog #{{ transportOrderId }}</span>
   </div>
+  @if (reviewMessage) { <p role="status">{{ reviewMessage }}</p> }
+  @if (reviewError) { <p role="alert">{{ reviewError }}</p> }
+  @if (reviewing) { <mat-progress-bar mode="indeterminate" aria-label="Spremanje odluke" /> }
   @if (uploadSuccess) { <p role="status">{{ uploadSuccess }}</p> }
   @if (uploadError) { <p role="alert">{{ uploadError }}</p> }
   @if (loading) {
@@ -72,6 +75,10 @@
               <mat-icon>visibility</mat-icon>Pregled slike
             </button>
           }
+          @if (canReview(doc)) {
+            <button mat-flat-button type="button" [disabled]="reviewing" (click)="confirmReview(doc, false)">Prihvati</button>
+            <button mat-stroked-button type="button" [disabled]="reviewing" (click)="confirmReview(doc, true)">Odbij</button>
+          }
         </div>
         @if (busyDocumentId === doc.id) {
           <mat-progress-bar mode="indeterminate" aria-label="Učitavanje datoteke" />
@@ -82,6 +89,29 @@
     }
   }
 </section>
+
+<ng-template #decision let-data>
+  <h2 mat-dialog-title>{{ data.reject ? 'Odbijanje' : 'Prihvatanje' }} CMR dokumenta</h2>
+  <mat-dialog-content>
+    <p>Nalog #{{ data.doc.transportOrderId }} · Verzija {{ data.doc.versionNumber }}</p>
+    @if (data.reject) {
+      <mat-form-field appearance="outline" class="review-reason">
+        <mat-label>Razlog odbijanja</mat-label>
+        <textarea matInput required rows="4" [formControl]="reason"></textarea>
+        <mat-hint align="end">{{ reason.value.trim().length }}/1000</mat-hint>
+        <mat-error>{{ reason.hasError('required') ? 'Unesite razlog odbijanja.' : 'Dozvoljeno je najviše 1000 znakova.' }}</mat-error>
+      </mat-form-field>
+    } @else {
+      <p>Želite li prihvatiti dokument? Nakon prihvatanja nije moguća zamjena.</p>
+    }
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button type="button" mat-button mat-dialog-close>Odustani</button>
+    <button type="button" mat-flat-button [mat-dialog-close]="true" [disabled]="data.reject && reason.invalid">
+      {{ data.reject ? 'Potvrdi odbijanje' : 'Potvrdi prihvatanje' }}
+    </button>
+  </mat-dialog-actions>
+</ng-template>
 
 <ng-template #imagePreview let-image>
   <h2 mat-dialog-title>Pregled CMR dokumenta</h2>

@@ -5,6 +5,8 @@ import { environment } from '../../../environments/environment';
 
 import {
   GetCmrDocumentsResponse,
+  PendingCmrDocumentDto,
+  RejectCmrDocumentCommand,
   UploadCmrDocumentResponse
 } from './cmr-documents-api.model';
 
@@ -15,6 +17,18 @@ import {
 export class CmrDocumentsApiService {
 
   private readonly http = inject(HttpClient);
+
+  getPending(): Observable<PendingCmrDocumentDto[]> {
+    return this.http.get<PendingCmrDocumentDto[]>(environment.apiUrl + '/api/cmr-documents/pending');
+  }
+
+  accept(orderId: number, documentId: number): Observable<void> {
+    return this.http.post<void>(`${this.getDocumentsUrl(orderId)}/${documentId}/accept`, null);
+  }
+
+  reject(orderId: number, documentId: number, command: RejectCmrDocumentCommand): Observable<void> {
+    return this.http.post<void>(`${this.getDocumentsUrl(orderId)}/${documentId}/reject`, command);
+  }
 
   private readonly baseUrl =
     environment.apiUrl + '/api/transport-orders';

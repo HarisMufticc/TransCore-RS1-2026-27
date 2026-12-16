@@ -1,4 +1,5 @@
 import { DialogHelperService } from '../shared/services/dialog-helper.service';
+import { ActivatedRoute } from '@angular/router';
 import { DialogButton, DialogType } from '../shared/models/dialog-config.model';
 import {
   Component,
@@ -358,8 +359,12 @@ export class TransportOrdersComponent
     this.request = new ListTransportOrdersRequest();
   }
 
+  private readonly orderRoute = inject(ActivatedRoute);
+
   ngOnInit(): void {
     this.initList();
+    const orderId = Number(this.orderRoute.snapshot.queryParamMap.get('orderId'));
+    if (Number.isSafeInteger(orderId) && orderId > 0) this.loadOrderDetails(orderId, true);
     for (const name of ['loadingLatitude', 'loadingLongitude', 'unloadingLatitude', 'unloadingLongitude'] as const) {
       this.form.controls[name].valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe(() => { this.clearRoute(); this.syncPoints(); });
