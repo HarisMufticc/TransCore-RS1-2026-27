@@ -6,6 +6,8 @@ import {
   ExpenseCategoryDto, ListTransportExpensesRequest, TransportExpenseDto
 } from '../../../../api-services/transport-expenses/transport-expenses-api.model';
 import { TransportExpensesApiService } from '../../../../api-services/transport-expenses/transport-expenses-api.service';
+import { GetTransportOrderFinancialSummaryQueryDto } from '../../../../api-services/transport-orders/transport-orders-api.model';
+import { TransportOrdersApiService } from '../../../../api-services/transport-orders/transport-orders-api.service';
 import { BaseListPagedComponent } from '../../../../core/components/base-classes/base-list-paged-component';
 import { getErrorMessage } from '../../../../core/interceptors/error-logging-interceptor.service';
 import { DialogHelperService } from '../../../shared/services/dialog-helper.service';
@@ -23,6 +25,8 @@ export class TransportExpensesComponent extends BaseListPagedComponent<Transport
   @Input({ required: true }) closed!: boolean;
 
   private readonly api = inject(TransportExpensesApiService);
+  private readonly ordersApi = inject(TransportOrdersApiService);
+  private summaryRequest?: Subscription;
   private readonly dialogs = inject(DialogHelperService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(FormBuilder).nonNullable;
@@ -31,6 +35,8 @@ export class TransportExpensesComponent extends BaseListPagedComponent<Transport
 
   categories: ExpenseCategoryDto[] | null = null;
   categoryError = '';
+  summary: GetTransportOrderFinancialSummaryQueryDto | null = null;
+  summaryError = '';
   total: number | null = null;
   currency = '';
   busy = false;
@@ -72,7 +78,24 @@ export class TransportExpensesComponent extends BaseListPagedComponent<Transport
       this.total = null;
       if (changes['orderId'].firstChange) this.loadCategories();
     }
+    this.refreshExpenses();
+  }
+
+  private refreshExpenses(): void {
     this.loadPagedData();
+    this.loadSummary();
+  }
+
+  loadSummary(): void {
+    this.summaryRequest?.unsubscribe();
+    this.summary = null;
+    this.summaryError = '';
+    this.summaryRequest = this.ordersApi.getFinancialSummary(this.orderId).pipe(
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe({
+      next: summary => this.summary = summary,
+      error: error => this.summaryError = getErrorMessage(error)
+    });
   }
 
   loadCategories(): void {
@@ -172,11 +195,11 @@ export class TransportExpensesComponent extends BaseListPagedComponent<Transport
       next: () => {
         this.editing = false;
         this.success = message;
-        this.loadPagedData();
+        this.refreshExpenses();
       },
       error: error => {
         this.actionError = getErrorMessage(error);
-        this.loadPagedData();
+        this.refreshExpenses();
       }
     });
   }

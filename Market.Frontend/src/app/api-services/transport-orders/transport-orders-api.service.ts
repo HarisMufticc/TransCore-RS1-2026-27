@@ -10,6 +10,7 @@ import {
   ListTransportOrdersRequest,
   ListTransportOrdersResponse,
   GetTransportOrderByIdQueryDto,
+  GetTransportOrderFinancialSummaryQueryDto,
   CreateTransportOrderCommand,
   UpdateTransportOrderCommand,
   AssignTransportOrderCommand,
@@ -38,6 +39,12 @@ export class TransportOrdersApiService {
     return this.http.get<ListTransportOrdersResponse>(
       this.baseUrl,
       { params }
+    );
+  }
+
+  getFinancialSummary(id: number): Observable<GetTransportOrderFinancialSummaryQueryDto> {
+    return this.http.get<GetTransportOrderFinancialSummaryQueryDto>(
+      `${this.baseUrl}/${id}/financial-summary`
     );
   }
 
