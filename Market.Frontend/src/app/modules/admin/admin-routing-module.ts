@@ -1,4 +1,5 @@
 import { TransportOrdersComponent } from '../transport-orders/transport-orders.component';
+import { FinancialOverviewComponent } from '../transport-orders/financial-overview/financial-overview.component';
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 
@@ -19,6 +20,10 @@ const routes: Routes = [
     component: AdminLayoutComponent,
 
     children: [
+      {
+        path: 'financial-overview',
+        component: FinancialOverviewComponent,
+      },
       {
         path: 'transport-orders',
         component: TransportOrdersComponent

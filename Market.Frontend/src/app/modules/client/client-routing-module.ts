@@ -1,6 +1,7 @@
 import { TransportOrdersComponent } from '../transport-orders/transport-orders.component';
 import { DriverTransportsComponent } from '../driver-transports/driver-transports.component';
 import { DriverTransportDetailsComponent } from '../driver-transports/driver-transport-details.component';
+import { FinancialOverviewComponent } from '../transport-orders/financial-overview/financial-overview.component';
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 
@@ -20,6 +21,11 @@ const routes: Routes = [
     component: ClientLayoutComponent,
 
     children: [
+      {
+        path: 'financial-overview',
+        component: FinancialOverviewComponent,
+        data: myAuthData({ requireAuth: true, roles: [UserRole.Dispatcher] })
+      },
       {
         path: 'cmr-review',
         component: PendingCmrComponent,
