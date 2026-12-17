@@ -1,0 +1,110 @@
+<section aria-label="Troškovi transporta">
+  <header>
+    <h3>Troškovi transporta</h3>
+    @if (total !== null && !isLoading) {
+      <strong>Ukupno za nalog: {{ total | number:'1.2-2' }} {{ currency }}</strong>
+    }
+    @if (closed) {
+      <span>Zatvoren nalog · samo pregled</span>
+    } @else if (!editing) {
+      <button mat-flat-button type="button" (click)="openForm()" [disabled]="busy || !categories?.length">
+        <mat-icon>add</mat-icon>Dodaj trošak
+      </button>
+    }
+  </header>
+  @if (categoryError) {
+    <p role="alert">{{ categoryError }}</p>
+    <button mat-button type="button" (click)="loadCategories()">Ponovo učitaj kategorije</button>
+  } @else if (categories?.length === 0) {
+    <p>Nema aktivnih kategorija troškova. Unos i izmjena nisu dostupni.</p>
+  }
+  @if (busy || isLoading) {
+    <mat-progress-bar mode="indeterminate" aria-label="Obrada troškova" />
+  }
+  @if (success) { <p role="status">{{ success }}</p> }
+  @if (actionError) { <p role="alert">{{ actionError }}</p> }
+  @if (editing && !closed) {
+    <form [formGroup]="form" (ngSubmit)="save()">
+      <h4>{{ editId ? 'Uredi trošak' : 'Novi trošak' }}</h4>
+      <div class="fields">
+        <mat-form-field appearance="outline">
+          <mat-label>Kategorija</mat-label>
+          <mat-select formControlName="expenseCategoryId" required>
+            @for (category of categories; track category.id) {
+              <mat-option [value]="category.id">{{ category.name }}</mat-option>
+            }
+          </mat-select>
+          <mat-error>Odaberite kategoriju.</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Iznos (BAM)</mat-label>
+          <input matInput inputmode="decimal" formControlName="amount" />
+          <mat-error>
+            @if (form.controls.amount.hasError('precision') && !form.controls.amount.hasError('pattern')) {
+              Iznos je prevelik za tačan prikaz. Unesite manji iznos.
+            } @else {
+              Unesite nenegativan iznos s najviše 16 cifara i dvije decimale.
+            }
+          </mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Datum troška</mat-label>
+          <input matInput type="date" formControlName="expenseDate" />
+          <mat-error>Unesite datum troška.</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="wide">
+          <mat-label>Opis</mat-label>
+          <textarea matInput rows="2" maxlength="500" formControlName="description"></textarea>
+          <mat-error>Unesite opis do 500 znakova.</mat-error>
+        </mat-form-field>
+      </div>
+      <button mat-flat-button type="submit" [disabled]="busy || form.invalid">Sačuvaj trošak</button>
+      <button mat-button type="button" [disabled]="busy" (click)="editing = false; actionError = ''">Odustani</button>
+    </form>
+  }
+  <form [formGroup]="filters" (ngSubmit)="applyFilters()">
+    <div class="fields">
+      <mat-form-field appearance="outline">
+        <mat-label>Kategorija troška</mat-label>
+        <mat-select formControlName="expenseCategoryId">
+          <mat-option [value]="null">Sve kategorije</mat-option>
+          @for (category of categories; track category.id) {
+            <mat-option [value]="category.id">{{ category.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Datum od</mat-label>
+        <input matInput type="date" formControlName="dateFrom" />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Datum do</mat-label>
+        <input matInput type="date" formControlName="dateTo" />
+      </mat-form-field>
+    </div>
+    @if (invalidRange) { <p role="alert">Krajnji datum ne može biti prije početnog.</p> }
+    <button mat-stroked-button type="submit" [disabled]="invalidRange || isLoading">Filtriraj troškove</button>
+    <button mat-button type="button" (click)="filters.reset(); applyFilters()">Poništi filtere</button>
+  </form>
+  @if (errorMessage) {
+    <p role="alert">{{ errorMessage }}</p>
+    <button mat-button type="button" (click)="loadPagedData()">Pokušaj ponovo</button>
+  } @else if (!isLoading) {
+    @for (item of items; track item.id) {
+      <article>
+        <div>
+          <strong>{{ item.categoryName }}</strong> · {{ item.expenseDate | date:'dd.MM.yyyy.' }}
+          <div>{{ item.description }}</div>
+        </div>
+        <strong>{{ item.amount | number:'1.2-2' }} {{ item.currency }}</strong>
+        @if (!closed && !editing) {
+          <div>
+            <button mat-button type="button" [disabled]="busy || !categories?.length" (click)="openForm(item.id)">Uredi</button>
+            <button mat-button type="button" color="warn" [disabled]="busy" (click)="remove(item.id)">Obriši</button>
+          </div>
+        }
+      </article>
+    } @empty { <p>Nema troškova za prikaz.</p> }
+    <app-fit-paginator-bar [vm]="this" />
+  }
+</section>
