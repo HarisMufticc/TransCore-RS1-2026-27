@@ -1,0 +1,107 @@
+<section>
+  <h1>Finansijski pregled</h1>
+  <p>Period se odnosi na planirani početak transporta po vremenu u Sarajevu. Uključeni su svi troškovi odabranih naloga.</p>
+
+  <ng-template #dates let-period>
+    <mat-form-field appearance="outline">
+      <mat-label>Datum od</mat-label>
+      <input matInput type="date" [formControl]="period.controls.dateFrom" required>
+      <mat-error>Unesite početni datum.</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Datum do</mat-label>
+      <input matInput type="date" [formControl]="period.controls.dateTo" required>
+      <mat-error>Unesite krajnji datum.</mat-error>
+    </mat-form-field>
+    @if (period.hasError('range')) {
+      <p role="alert">Krajnji datum ne može biti prije početnog datuma.</p>
+    }
+  </ng-template>
+
+  <form [formGroup]="filters" (ngSubmit)="applyFilters()" aria-label="Period transporta">
+    <ng-container *ngTemplateOutlet="dates; context: { $implicit: filters }" />
+    <app-client-autocomplete label="Klijent (opcionalno)" [selectedClient]="client"
+      [resetKey]="resetKey" (clientChange)="client = $event" />
+    <button mat-flat-button type="submit" [disabled]="filters.invalid || isLoading">Prikaži pregled</button>
+    <button mat-button type="button" [disabled]="isLoading" (click)="reset()">Poništi filtere</button>
+  </form>
+  @if (isLoading) {
+    <mat-progress-bar mode="indeterminate" aria-label="Učitavanje finansijskog pregleda" />
+  }
+  @if (errorMessage) { <p role="alert">{{ errorMessage }}</p> }
+  @if (overview; as data) {
+    <h2>{{ appliedClient }} · {{ request.dateFrom | date:'dd.MM.yyyy.' }} – {{ request.dateTo | date:'dd.MM.yyyy.' }}</h2>
+    <dl>
+      <div><dt>Ukupno dogovoreno</dt><dd>{{ data.totalAgreedPrice | number:'1.2-2' }} {{ data.currency }}</dd></div>
+      <div><dt>Ukupni troškovi</dt><dd>{{ data.totalExpenses | number:'1.2-2' }} {{ data.currency }}</dd></div>
+      <div><dt>Finansijski rezultat</dt><dd [class.negative]="data.financialResult < 0">{{ data.financialResult | number:'1.2-2' }} {{ data.currency }}</dd></div>
+    </dl>
+    @if (items.length) {
+      <div class="scroll" tabindex="0" role="region" aria-label="Transportni nalozi">
+        <table>
+          <thead><tr>
+            <th>Nalog</th><th>Planirani početak</th><th>Klijent</th>
+            <th>Dogovorena cijena</th><th>Troškovi</th><th>Rezultat</th><th>Pregled</th>
+          </tr></thead>
+          <tbody>
+            @for (row of items; track row.transportOrderId) {
+              <tr>
+                <td><a mat-button routerLink="../transport-orders" [queryParams]="{ orderId: row.transportOrderId }">#{{ row.transportOrderId }}</a></td>
+                <td>{{ plannedDate(row.plannedStartAtUtc) }}</td>
+                <td>{{ row.clientName }}</td>
+                <td class="money">{{ row.agreedPrice | number:'1.2-2' }} {{ row.currency }}</td>
+                <td class="money">{{ row.totalExpenses | number:'1.2-2' }} {{ row.currency }}</td>
+                <td class="money" [class.negative]="row.financialResult < 0">{{ row.financialResult | number:'1.2-2' }} {{ row.currency }}</td>
+                <td><button mat-button (click)="showDetails(row); panel.focus()">Finansijski detalji</button></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-fit-paginator-bar [vm]="this" />
+    } @else {
+      <p role="status">{{ data.message || 'Nema naloga za odabrani period.' }}</p>
+    }
+  }
+
+  <div #panel tabindex="-1">
+    @if (selected; as row) {
+      <mat-card>
+        <mat-card-content>
+          <header>
+            <h2>Nalog #{{ row.transportOrderId }} · {{ row.clientName }}</h2>
+            <a mat-button routerLink="../transport-orders" [queryParams]="{ orderId: row.transportOrderId }">Detalji naloga</a>
+            <button mat-button (click)="closeDetails()">Zatvori pregled</button>
+          </header>
+          <p>{{ row.loadingAddress }} → {{ row.unloadingAddress }}</p>
+          <h3>Period nastanka troškova</h3>
+          <form [formGroup]="expenseFilters" (ngSubmit)="loadDetails()" aria-label="Period nastanka troškova">
+            <ng-container *ngTemplateOutlet="dates; context: { $implicit: expenseFilters }" />
+            <button mat-flat-button type="submit" [disabled]="expenseFilters.invalid || detailLoading">Filtriraj troškove</button>
+          </form>
+          @if (detailLoading) { <mat-progress-bar mode="indeterminate" aria-label="Učitavanje troškova" /> }
+          @if (detailError) { <p role="alert">{{ detailError }}</p> }
+          @if (details; as detail) {
+            <h3>Cijeli nalog</h3>
+            <dl>
+              <div><dt>Dogovorena cijena</dt><dd>{{ detail.order.agreedPrice | number:'1.2-2' }} {{ detail.order.currency }}</dd></div>
+              <div><dt>Svi troškovi</dt><dd>{{ detail.order.totalExpenses | number:'1.2-2' }} {{ detail.order.currency }}</dd></div>
+              <div><dt>Rezultat cijelog naloga</dt><dd [class.negative]="detail.order.financialResult < 0">{{ detail.order.financialResult | number:'1.2-2' }} {{ detail.order.currency }}</dd></div>
+            </dl>
+            <h3>Troškovi od {{ detail.dateFrom | date:'dd.MM.yyyy.' }} do {{ detail.dateTo | date:'dd.MM.yyyy.' }}</h3>
+            <dl>
+              <div><dt>Troškovi u periodu</dt><dd>{{ detail.filteredTotalExpenses | number:'1.2-2' }} {{ detail.order.currency }}</dd></div>
+              <div><dt>Dogovorena cijena umanjena za troškove u periodu</dt><dd [class.negative]="detail.filteredFinancialResult < 0">{{ detail.filteredFinancialResult | number:'1.2-2' }} {{ detail.order.currency }}</dd></div>
+            </dl>
+            @for (expense of detail.expenses; track expense.id) {
+              <article>
+                <span>{{ expense.expenseDate | date:'dd.MM.yyyy.' }} · {{ expense.categoryName }} · {{ expense.description }}</span>
+                <strong class="money">{{ expense.amount | number:'1.2-2' }} {{ expense.currency }}</strong>
+              </article>
+            } @empty { <p role="status">Nema troškova u odabranom periodu.</p> }
+          }
+        </mat-card-content>
+      </mat-card>
+    }
+  </div>
+</section>

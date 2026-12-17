@@ -1,5 +1,7 @@
 import { ResourceAssignmentComponent } from './components/resource-assignment/resource-assignment.component';
 import { NgModule } from '@angular/core';
+import { RouterModule } from '@angular/router';
+import { FinancialOverviewComponent } from './financial-overview/financial-overview.component';
 import { SharedModule } from '../shared/shared-module';
 import { TransportExpensesComponent } from './components/transport-expenses/transport-expenses.component';
 import { TransportOrdersComponent } from './transport-orders.component';
@@ -8,8 +10,8 @@ import { TransportRouteMapComponent } from './components/transport-route-map/tra
 
 @NgModule({
   declarations: [ResourceAssignmentComponent, TransportOrdersComponent, ClientAutocompleteComponent, TransportRouteMapComponent,
-    TransportExpensesComponent],
-  imports: [SharedModule],
+    TransportExpensesComponent, FinancialOverviewComponent],
+  imports: [SharedModule, RouterModule],
   exports: [TransportOrdersComponent, TransportRouteMapComponent]
 })
 export class TransportOrdersModule {}
