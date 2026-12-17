@@ -197,6 +197,8 @@
           <app-cmr-documents #cmr [transportOrderId]="selectedOrder.id" [transportStatus]="selectedOrder.status"
             (reviewFinished)="refreshClosure(selectedOrder.id)" />
           @if (auth.isOwner() || auth.isDispatcher()) {
+            <app-transport-expenses [orderId]="selectedOrder.id"
+              [closed]="selectedOrder.status === TransportOrderStatus.Closed" />
             <section class="closure">
               @if (isClosing || refreshingClosure) {
                 <mat-progress-bar mode="indeterminate" aria-label="Provjera statusa naloga" />

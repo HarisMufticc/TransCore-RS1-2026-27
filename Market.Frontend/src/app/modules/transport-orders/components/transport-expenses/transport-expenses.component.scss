@@ -1,0 +1,30 @@
+section {
+  margin-block: 1.5rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+header, article {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .75rem;
+}
+article {
+  border-top: 1px solid var(--mat-sys-outline-variant);
+  padding-top: .75rem;
+  overflow-wrap: anywhere;
+}
+article > div:first-child { flex: 1 1 14rem; }
+h3 { margin: 0 auto 0 0; }
+p { margin: 0; }
+[role="alert"] { color: var(--mat-sys-error); }
+[role="status"] { color: var(--mat-sys-primary); }
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: .75rem;
+}
+mat-form-field { min-width: 0; }
+.wide { grid-column: 1 / -1; }
+app-fit-paginator-bar { overflow-x: auto; }
