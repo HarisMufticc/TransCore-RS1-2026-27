@@ -1,7 +1,32 @@
 <section aria-label="Troškovi transporta">
+  <div aria-live="polite">
+    @if (summary; as data) {
+      <dl class="summary" aria-label="Finansijski pregled naloga">
+        <div>
+          <dt>Dogovorena cijena</dt>
+          <dd>{{ data.agreedPrice | number:'1.2-2' }} {{ data.currency }}</dd>
+        </div>
+        <div>
+          <dt>Ukupni troškovi</dt>
+          <dd>{{ data.totalExpenses | number:'1.2-2' }} {{ data.currency }}</dd>
+        </div>
+        <div>
+          <dt>Finansijski rezultat</dt>
+          <dd [class.positive]="data.financialResult > 0" [class.negative]="data.financialResult < 0">
+            {{ data.financialResult | number:'1.2-2' }} {{ data.currency }}
+          </dd>
+        </div>
+      </dl>
+    } @else if (summaryError) {
+      <p role="alert">Finansijski pregled nije dostupan. {{ summaryError }}</p>
+      <button mat-button type="button" (click)="loadSummary()">Pokušaj ponovo</button>
+    } @else {
+      <mat-progress-bar mode="indeterminate" aria-label="Učitavanje finansijskog pregleda" />
+    }
+  </div>
   <header>
     <h3>Troškovi transporta</h3>
-    @if (total !== null && !isLoading) {
+    @if (summaryError && total !== null && !isLoading) {
       <strong>Ukupno za nalog: {{ total | number:'1.2-2' }} {{ currency }}</strong>
     }
     @if (closed) {

@@ -4,6 +4,7 @@ using Market.Application.Modules.TransportOrders.Commands.Update;
 using Market.Application.Modules.TransportOrders.Commands.Close;
 using Market.Application.Modules.TransportOrders.Commands.Plan;
 using Market.Application.Modules.TransportOrders.Commands.Assign;
+using Market.Application.Modules.TransportOrders.Queries.FinancialSummary;
 using Market.Application.Modules.TransportOrders.Queries.GetById;
 using Market.Application.Modules.TransportOrders.Queries.List;
 using Market.Shared.Constants;
@@ -38,6 +39,12 @@ public sealed class TransportOrdersController(ISender sender)
         [FromQuery] ListTransportOrdersQuery query,
         CancellationToken ct)
         => sender.Send(query, ct);
+
+    [HttpGet("{id:int}/financial-summary")]
+    public Task<GetTransportOrderFinancialSummaryQueryDto> GetFinancialSummary(
+        int id,
+        CancellationToken ct)
+        => sender.Send(new GetTransportOrderFinancialSummaryQuery { Id = id }, ct);
 
     [HttpGet("{id:int}")]
     public Task<GetTransportOrderByIdQueryDto> GetById(

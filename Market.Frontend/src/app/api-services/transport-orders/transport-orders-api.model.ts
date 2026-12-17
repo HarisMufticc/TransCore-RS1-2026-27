@@ -56,6 +56,14 @@ export class ListTransportOrdersRequest extends BasePagedQuery {
 export type ListTransportOrdersResponse =
   PageResult<ListTransportOrdersQueryDto>;
 
+export interface GetTransportOrderFinancialSummaryQueryDto {
+  transportOrderId: number;
+  agreedPrice: number;
+  totalExpenses: number;
+  financialResult: number;
+  currency: string;
+}
+
 export interface GetTransportOrderByIdQueryDto
   extends ListTransportOrdersQueryDto {
 
