@@ -18,4 +18,16 @@ export class FinancialOverviewApiService {
   getById(id: number, period: FinancialPeriod) {
     return this.http.get<GetFinancialOverviewResponse>(`${this.url}/${id}`, { params: buildHttpParams(period) });
   }
+
+  downloadSummaryPdf(period: FinancialPeriod, clientId: number | null) {
+    return this.http.get(`${this.url}/pdf`, {
+      params: buildHttpParams({ ...period, clientId }), responseType: 'blob'
+    });
+  }
+
+  downloadOrderPdf(id: number, period: FinancialPeriod) {
+    return this.http.get(`${this.url}/${id}/pdf`, {
+      params: buildHttpParams(period), responseType: 'blob'
+    });
+  }
 }

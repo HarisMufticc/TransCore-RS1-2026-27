@@ -23,8 +23,13 @@
     <app-client-autocomplete label="Klijent (opcionalno)" [selectedClient]="client"
       [resetKey]="resetKey" (clientChange)="client = $event" />
     <button mat-flat-button type="submit" [disabled]="filters.invalid || isLoading">Prikaži pregled</button>
+    <button mat-stroked-button type="button" (click)="downloadPdf('summary')"
+      [disabled]="filters.invalid || isLoading || downloading.summary" [attr.aria-busy]="downloading.summary">
+      <mat-icon>download</mat-icon>{{ downloading.summary ? 'Preuzimanje…' : 'Preuzmi zbirni PDF' }}
+    </button>
     <button mat-button type="button" [disabled]="isLoading" (click)="reset()">Poništi filtere</button>
   </form>
+  @if (pdfError.summary) { <p role="alert">{{ pdfError.summary }}</p> }
   @if (isLoading) {
     <mat-progress-bar mode="indeterminate" aria-label="Učitavanje finansijskog pregleda" />
   }
@@ -78,7 +83,12 @@
           <form [formGroup]="expenseFilters" (ngSubmit)="loadDetails()" aria-label="Period nastanka troškova">
             <ng-container *ngTemplateOutlet="dates; context: { $implicit: expenseFilters }" />
             <button mat-flat-button type="submit" [disabled]="expenseFilters.invalid || detailLoading">Filtriraj troškove</button>
+            <button mat-stroked-button type="button" (click)="downloadPdf('order')"
+              [disabled]="expenseFilters.invalid || detailLoading || downloading.order" [attr.aria-busy]="downloading.order">
+              <mat-icon>download</mat-icon>{{ downloading.order ? 'Preuzimanje…' : 'Preuzmi PDF naloga' }}
+            </button>
           </form>
+          @if (pdfError.order) { <p role="alert">{{ pdfError.order }}</p> }
           @if (detailLoading) { <mat-progress-bar mode="indeterminate" aria-label="Učitavanje troškova" /> }
           @if (detailError) { <p role="alert">{{ detailError }}</p> }
           @if (details; as detail) {

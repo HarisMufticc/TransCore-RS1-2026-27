@@ -70,6 +70,7 @@ public static class DependencyInjection
         services.AddSingleton<ICmrFileStorage, CmrFileStorage>();
         QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
         services.AddSingleton<ITransportOrderDocumentService, TransportOrderDocumentService>();
+        services.AddSingleton<IFinancialReportPdfService, FinancialReportPdfService>();
 
         AddCaching(services, configuration);
         AddExchangeRateProvider(services, configuration);
