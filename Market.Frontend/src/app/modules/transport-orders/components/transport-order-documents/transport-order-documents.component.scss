@@ -1,0 +1,15 @@
+section {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 12px;
+  margin-block: 16px;
+}
+div { flex: 1 1 240px; overflow-wrap: anywhere; }
+h3 { margin: 0; }
+img { max-width: 100%; height: auto; margin-inline: auto; image-rendering: pixelated; }
+mat-progress-bar { max-width: 148px; }
+[role="alert"] { color: var(--mat-sys-error); }

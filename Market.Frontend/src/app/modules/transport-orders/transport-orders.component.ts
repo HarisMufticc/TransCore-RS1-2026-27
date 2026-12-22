@@ -5,6 +5,8 @@ import { DialogButton, DialogType } from '../shared/models/dialog-config.model';
 import {
   Component,
   DestroyRef,
+  ElementRef,
+  ViewChild,
   inject,
   OnInit
 } from '@angular/core';
@@ -411,6 +413,13 @@ export class TransportOrdersComponent
   }
 
   private readonly orderRoute = inject(ActivatedRoute);
+
+  @ViewChild('editor', { read: ElementRef })
+  set editor(element: ElementRef<HTMLElement> | undefined) {
+    if (element && this.readOnly && this.orderRoute.snapshot.queryParamMap.has('orderId')) {
+      element.nativeElement.scrollIntoView({ block: 'start' });
+    }
+  }
 
   ngOnInit(): void {
     this.initList();

@@ -89,13 +89,16 @@
   }
 
   @if (editorOpen) {
-    <mat-card class="editor">
+    <mat-card class="editor" #editor>
       <mat-card-header><mat-card-title>{{ readOnly ? 'Pregled naloga' : selectedOrderId !== null ? 'Uređivanje nacrta' : 'Novi transportni nalog' }}
         @if (selectedOrderId !== null) { #{{ selectedOrderId }} }
       </mat-card-title></mat-card-header>
       <mat-card-content>
         @if (selectedOrder) {
           <p>Status: {{ getStatusLabel(selectedOrder.status) }}</p>
+          @if (readOnly && (auth.isOwner() || auth.isDispatcher())) {
+            <app-transport-order-documents [orderId]="selectedOrder.id" />
+          }
           <p>Vozač: {{ selectedOrder.driverFullName || 'Nije dodijeljen' }} · Vozilo: {{ selectedOrder.vehicleRegistrationPlate || 'Nije dodijeljeno' }} {{ selectedOrder.vehicleBrand }} {{ selectedOrder.vehicleModel }}</p>
         }
         @if (formError) { <p class="error" role="alert">{{ formError }}</p> }
