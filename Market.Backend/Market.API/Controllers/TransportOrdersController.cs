@@ -4,6 +4,7 @@ using Market.Application.Modules.TransportOrders.Commands.Update;
 using Market.Application.Modules.TransportOrders.Commands.Close;
 using Market.Application.Modules.TransportOrders.Commands.Plan;
 using Market.Application.Modules.TransportOrders.Commands.Assign;
+using Market.Application.Modules.TransportOrders.Queries.Document;
 using Market.Application.Modules.TransportOrders.Queries.FinancialSummary;
 using Market.Application.Modules.TransportOrders.Queries.GetById;
 using Market.Application.Modules.TransportOrders.Queries.List;
@@ -39,6 +40,24 @@ public sealed class TransportOrdersController(ISender sender)
         [FromQuery] ListTransportOrdersQuery query,
         CancellationToken ct)
         => sender.Send(query, ct);
+
+    [HttpGet("{id:int}/pdf")]
+    [Produces("application/pdf")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> DownloadPdf(int id, CancellationToken ct)
+    {
+        var pdf = await sender.Send(new GetTransportOrderDocumentQuery(id, QrOnly: false), ct);
+        return File(pdf, "application/pdf", $"transportni-nalog-{id}.pdf");
+    }
+
+    [HttpGet("{id:int}/qr-code")]
+    [Produces("image/png")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> GetQrCode(int id, CancellationToken ct)
+    {
+        var png = await sender.Send(new GetTransportOrderDocumentQuery(id, QrOnly: true), ct);
+        return File(png, "image/png");
+    }
 
     [HttpGet("{id:int}/financial-summary")]
     public Task<GetTransportOrderFinancialSummaryQueryDto> GetFinancialSummary(

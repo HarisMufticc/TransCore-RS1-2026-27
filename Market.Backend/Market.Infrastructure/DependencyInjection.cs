@@ -3,6 +3,7 @@ using Market.Application.Abstractions.Caching;
 using Market.Infrastructure.Caching;
 using Market.Infrastructure.Common;
 using Market.Infrastructure.Database;
+using Market.Infrastructure.Documents;
 using Market.Infrastructure.Email;
 using Market.Shared.Constants;
 using Market.Shared.Options;
@@ -67,6 +68,8 @@ public static class DependencyInjection
 
         // Private file storage for authorized CMR document operations.
         services.AddSingleton<ICmrFileStorage, CmrFileStorage>();
+        QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
+        services.AddSingleton<ITransportOrderDocumentService, TransportOrderDocumentService>();
 
         AddCaching(services, configuration);
         AddExchangeRateProvider(services, configuration);
