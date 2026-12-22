@@ -42,6 +42,14 @@ export class TransportOrdersApiService {
     );
   }
 
+  downloadPdf(id: number): Observable<Blob> {
+    return this.http.get(`${this.baseUrl}/${id}/pdf`, { responseType: 'blob' });
+  }
+
+  getQrCode(id: number): Observable<Blob> {
+    return this.http.get(`${this.baseUrl}/${id}/qr-code`, { responseType: 'blob' });
+  }
+
   getFinancialSummary(id: number): Observable<GetTransportOrderFinancialSummaryQueryDto> {
     return this.http.get<GetTransportOrderFinancialSummaryQueryDto>(
       `${this.baseUrl}/${id}/financial-summary`

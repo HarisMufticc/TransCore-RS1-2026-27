@@ -3,6 +3,7 @@ import { NgModule } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { FinancialOverviewComponent } from './financial-overview/financial-overview.component';
 import { SharedModule } from '../shared/shared-module';
+import { TransportOrderDocumentsComponent } from './components/transport-order-documents/transport-order-documents.component';
 import { TransportExpensesComponent } from './components/transport-expenses/transport-expenses.component';
 import { TransportOrdersComponent } from './transport-orders.component';
 import { ClientAutocompleteComponent } from './components/client-autocomplete/client-autocomplete.component';
@@ -10,7 +11,7 @@ import { TransportRouteMapComponent } from './components/transport-route-map/tra
 
 @NgModule({
   declarations: [ResourceAssignmentComponent, TransportOrdersComponent, ClientAutocompleteComponent, TransportRouteMapComponent,
-    TransportExpensesComponent, FinancialOverviewComponent],
+    TransportExpensesComponent, FinancialOverviewComponent, TransportOrderDocumentsComponent],
   imports: [SharedModule, RouterModule],
   exports: [TransportOrdersComponent, TransportRouteMapComponent]
 })
