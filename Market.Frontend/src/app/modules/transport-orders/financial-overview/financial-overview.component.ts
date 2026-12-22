@@ -1,7 +1,7 @@
 import { Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subscription } from 'rxjs';
+import { finalize, Subscription } from 'rxjs';
 import { ListClientsQueryDto } from '../../../api-services/clients/clients-api.model';
 import {
   FinancialOrderDto, GetFinancialOverviewResponse, ListFinancialOverviewRequest, ListFinancialOverviewResponse
@@ -23,6 +23,9 @@ export class FinancialOverviewComponent extends BaseListPagedComponent<Financial
   private readonly fb = inject(FormBuilder).nonNullable;
   private listRequest?: Subscription;
   private detailRequest?: Subscription;
+  private orderPdfRequest?: Subscription;
+  readonly downloading = { summary: false, order: false };
+  readonly pdfError = { summary: '', order: '' };
   private readonly today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Sarajevo' }).format(new Date());
   readonly startDate = new Intl.DateTimeFormat('bs-BA', { timeZone: 'Europe/Sarajevo', dateStyle: 'medium' });
   readonly filters = this.periodForm();
@@ -65,6 +68,7 @@ export class FinancialOverviewComponent extends BaseListPagedComponent<Financial
   }
 
   protected override loadPagedData(): void {
+    this.pdfError.summary = '';
     this.closeDetails();
     this.listRequest?.unsubscribe();
     this.startLoading();
@@ -80,6 +84,7 @@ export class FinancialOverviewComponent extends BaseListPagedComponent<Financial
   }
 
   showDetails(order: FinancialOrderDto): void {
+    this.closeDetails();
     this.selected = order;
     this.expenseFilters.reset({ dateFrom: this.request.dateFrom, dateTo: this.request.dateTo });
     this.loadDetails();
@@ -87,6 +92,7 @@ export class FinancialOverviewComponent extends BaseListPagedComponent<Financial
 
   loadDetails(): void {
     if (!this.selected || this.expenseFilters.invalid) return;
+    this.pdfError.order = '';
     this.detailRequest?.unsubscribe();
     this.details = undefined;
     this.detailError = '';
@@ -105,10 +111,49 @@ export class FinancialOverviewComponent extends BaseListPagedComponent<Financial
   }
 
   closeDetails(): void {
+    this.orderPdfRequest?.unsubscribe();
     this.detailRequest?.unsubscribe();
     this.selected = undefined;
     this.details = undefined;
     this.detailLoading = false;
+  }
+
+  downloadPdf(kind: 'summary' | 'order'): void {
+    const order = kind === 'order' ? this.selected : undefined;
+    const form = kind === 'order' ? this.expenseFilters : this.filters;
+    if (this.downloading[kind] || form.invalid || (kind === 'order' && !order)) return;
+
+    const period = form.getRawValue();
+    const request = order
+      ? this.api.downloadOrderPdf(order.transportOrderId, period)
+      : this.api.downloadSummaryPdf(period, this.client?.id ?? null);
+    const prefix = order ? `finansije-naloga-${order.transportOrderId}` : 'finansijski-pregled';
+
+    this.pdfError[kind] = '';
+    this.downloading[kind] = true;
+    const subscription = request.pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.downloading[kind] = false)
+    ).subscribe({
+      next: blob => {
+        if (blob.type !== 'application/pdf' || !blob.size) {
+          this.pdfError[kind] = 'PDF izvještaj nije ispravan.';
+          return;
+        }
+        const url = URL.createObjectURL(blob);
+        try {
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `${prefix}-${period.dateFrom}-${period.dateTo}.pdf`;
+          link.click();
+        } finally {
+          // Let the browser start the download before releasing the URL.
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+      },
+      error: error => this.pdfError[kind] = getErrorMessage(error)
+    });
+    if (order) this.orderPdfRequest = subscription;
   }
 
   plannedDate(utc: string): string {
