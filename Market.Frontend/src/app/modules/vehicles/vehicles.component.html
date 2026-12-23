@@ -182,7 +182,7 @@
 
             <button
               mat-button
-              (click)="openEdit(vehicle)"
+              (click)="openEdit(vehicle.id)"
               [disabled]="isSaving || isLoadingDetails || isDeleting">
               Uredi
             </button>
@@ -229,7 +229,7 @@
   <!-- Vehicle editor -->
   @if (editorOpen) {
 
-    <mat-card class="editor">
+    <mat-card #editor class="editor">
 
       <mat-card-header>
         <mat-card-title>

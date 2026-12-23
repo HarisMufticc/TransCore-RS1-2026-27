@@ -10,6 +10,7 @@ import { SharedModule } from '../shared/shared-module';
 import { AccountModule } from '../account/account-module';
 import { ClientsModule } from '../clients/clients-module';
 import { DriversModule } from '../drivers/drivers-module';
+import { DashboardModule } from '../dashboard/dashboard-module';
 import { VehiclesModule } from '../vehicles/vehicles-module';
 
 /**
@@ -27,6 +28,7 @@ import { VehiclesModule } from '../vehicles/vehicles-module';
     AccountModule,
     ClientsModule,
     DriversModule,
+    DashboardModule,
     VehiclesModule,
     TransportOrdersModule
   ]

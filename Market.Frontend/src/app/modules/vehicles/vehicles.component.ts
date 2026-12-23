@@ -1,4 +1,5 @@
-import { Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
+import { Component, DestroyRef, ElementRef, inject, OnInit, ViewChild } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, Subscription, filter, switchMap, finalize } from 'rxjs';
@@ -85,6 +86,15 @@ export class VehiclesComponent
 
   selectedVehicleId: number | null = null;
 
+  private readonly route = inject(ActivatedRoute);
+
+  @ViewChild('editor', { read: ElementRef })
+  set editor(element: ElementRef<HTMLElement> | undefined) {
+    if (element && this.route.snapshot.queryParamMap.has('vehicleId')) {
+      element.nativeElement.scrollIntoView({ block: 'start' });
+    }
+  }
+
   editorOpen = false;
   isSaving = false;
   isLoadingDetails = false;
@@ -99,6 +109,8 @@ export class VehiclesComponent
 
   ngOnInit(): void {
     this.initList();
+    const id = Number(this.route.snapshot.queryParamMap.get('vehicleId'));
+    if (Number.isSafeInteger(id) && id > 0) this.openEdit(id);
   }
 
   protected override loadPagedData(): void {
@@ -153,7 +165,7 @@ export class VehiclesComponent
     this.editorOpen = true;
   }
 
-  openEdit(vehicle: ListVehiclesQueryDto): void {
+  openEdit(id: number): void {
     if (this.isSaving || this.isLoadingDetails || this.isDeleting) {
       return;
     }
@@ -161,7 +173,7 @@ export class VehiclesComponent
     this.isLoadingDetails = true;
     this.formError = null;
 
-    this.api.getById(vehicle.id)
+    this.api.getById(id)
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.isLoadingDetails = false)

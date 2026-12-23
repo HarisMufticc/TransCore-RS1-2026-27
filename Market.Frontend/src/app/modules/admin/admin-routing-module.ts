@@ -9,6 +9,7 @@ import { MyProfileComponent } from '../account/my-profile/my-profile.component';
 import { UsersComponent } from './users/users.component';
 import { ClientsComponent } from '../clients/clients.component';
 import { DriversComponent } from '../drivers/drivers.component';
+import { DashboardComponent } from '../dashboard/dashboard.component';
 import { VehiclesComponent } from '../vehicles/vehicles.component';
 
 /**
@@ -20,6 +21,10 @@ const routes: Routes = [
     component: AdminLayoutComponent,
 
     children: [
+      {
+        path: 'dashboard',
+        component: DashboardComponent
+      },
       {
         path: 'financial-overview',
         component: FinancialOverviewComponent,
@@ -54,7 +59,7 @@ const routes: Routes = [
       },
       {
         path: '',
-        redirectTo: 'users',
+        redirectTo: 'dashboard',
         pathMatch: 'full'
       }
     ]

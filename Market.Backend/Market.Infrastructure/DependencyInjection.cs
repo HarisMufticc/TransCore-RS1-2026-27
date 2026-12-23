@@ -5,6 +5,7 @@ using Market.Infrastructure.Common;
 using Market.Infrastructure.Database;
 using Market.Infrastructure.Documents;
 using Market.Infrastructure.Email;
+using Market.Infrastructure.Services;
 using Market.Shared.Constants;
 using Market.Shared.Options;
 using Microsoft.Extensions.Configuration;
@@ -59,6 +60,8 @@ public static class DependencyInjection
 
         // TimeProvider (if used in handlers/services)
         services.AddSingleton<TimeProvider>(TimeProvider.System);
+        if (!env.IsIntegrationTests() && !env.IsTesting())
+            services.AddHostedService<RegistrationReminderScheduler>();
 
         // Currency conversion (reads rates from the database)
         services.AddScoped<ICurrencyConverter, CurrencyConverter>();
