@@ -1,0 +1,73 @@
+<section [attr.aria-busy]="loading">
+  <header>
+    <h1>Kontrolna ploča</h1>
+    <button mat-stroked-button [disabled]="loading" (click)="refresh()">
+      <mat-icon>refresh</mat-icon> Osvježi
+    </button>
+  </header>
+  @if (loading) {
+    <mat-progress-bar mode="indeterminate" aria-label="Učitavanje kontrolne ploče" />
+  }
+  @if (error) {
+    <p role="alert">Učitavanje kontrolne ploče nije uspjelo. {{ error }} Pokušajte ponovo.</p>
+  } @else if (dashboard; as data) {
+    <dl aria-label="Transportni nalozi">
+      <div><dt>Ukupno naloga</dt><dd>{{ data.totalOrders }}</dd></div>
+      @for (item of data.statusCounts; track item.status) {
+        <div><dt>{{ statusLabels[item.status] }}</dt><dd>{{ item.count }}</dd></div>
+      }
+    </dl>
+    <div class="panels">
+      <mat-card appearance="outlined">
+        <h2><mat-icon>schedule</mat-icon>Predstojeći polasci <small>{{ data.upcomingDepartures.length }}</small></h2>
+        @for (trip of data.upcomingDepartures; track trip.transportOrderId) {
+          <a routerLink="../transport-orders" [queryParams]="{ orderId: trip.transportOrderId }">
+            <span>
+              <time [attr.datetime]="trip.plannedStartAtUtc">{{ formatDeparture(trip.plannedStartAtUtc) }}</time>
+              <strong>#{{ trip.transportOrderId }} · {{ trip.clientName }}</strong>
+              {{ trip.loadingAddress }} → {{ trip.unloadingAddress }}
+              <span>{{ statusLabels[trip.status] }} · {{ trip.driverFullName || 'Vozač nije dodijeljen' }} · {{ trip.vehicleRegistrationPlate || 'Vozilo nije dodijeljeno' }}</span>
+            </span>
+            <mat-icon>chevron_right</mat-icon>
+          </a>
+        } @empty {
+          <p>Nema predstojećih polazaka.</p>
+        }
+      </mat-card>
+      <aside>
+        <mat-card appearance="outlined">
+          <h2><mat-icon>local_shipping</mat-icon>Istek registracije u narednih 30 dana <small>{{ data.registrationWarnings.length }}</small></h2>
+          @for (vehicle of data.registrationWarnings; track vehicle.vehicleId) {
+            <a routerLink="../vehicles" [queryParams]="{ vehicleId: vehicle.vehicleId }">
+              <span>
+                <strong>{{ vehicle.registrationPlate }} · {{ vehicle.brand }} {{ vehicle.model }}</strong>
+                Ističe {{ vehicle.registrationExpiryDate | date:'dd.MM.yyyy.' }}
+              </span>
+              <mat-icon>chevron_right</mat-icon>
+            </a>
+          } @empty {
+            <p>Nema registracija koje uskoro ističu.</p>
+          }
+        </mat-card>
+        <mat-card appearance="outlined">
+          <h2><mat-icon>description</mat-icon>Izvršeni nalozi bez prihvaćenog CMR-a <small>{{ data.cmrWarnings.length }}</small></h2>
+          @for (order of data.cmrWarnings; track order.transportOrderId) {
+            <a routerLink="../transport-orders" [queryParams]="{ orderId: order.transportOrderId }">
+              <span>
+                <strong>#{{ order.transportOrderId }} · {{ order.clientName }}</strong>
+                @switch (order.latestCmrReviewStatus) {
+                  @case (cmr.PendingReview) { Čeka pregled }
+                  @case (cmr.Rejected) { CMR odbijen }
+                  @default { CMR nije dostavljen }
+                }
+              </span>
+              <mat-icon>chevron_right</mat-icon>
+            </a>
+          } @empty {
+            <p>Nema aktivnih CMR upozorenja.</p>
+          }
+        </mat-card>
+      </aside>
+    </div>
+  }
+</section>

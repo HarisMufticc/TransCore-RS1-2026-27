@@ -8,6 +8,7 @@ import { ClientLayoutComponent } from './client-layout/client-layout.component';
 import { AccountModule } from '../account/account-module';
 import { ClientsModule } from '../clients/clients-module';
 import { DriversModule } from '../drivers/drivers-module';
+import { DashboardModule } from '../dashboard/dashboard-module';
 import { VehiclesModule } from '../vehicles/vehicles-module';
 
 @NgModule({
@@ -21,6 +22,7 @@ import { VehiclesModule } from '../vehicles/vehicles-module';
     AccountModule,
     ClientsModule,
     DriversModule,
+    DashboardModule,
     VehiclesModule,
     TransportOrdersModule,
     DriverTransportsModule

@@ -59,6 +59,9 @@
     }
 
    @if (auth.isDispatcher()) {
+      <a mat-button routerLink="/client/dashboard" routerLinkActive="active" ariaCurrentWhenActive="page">
+        <mat-icon>dashboard</mat-icon> Kontrolna ploča
+      </a>
     <a
       mat-button
       routerLink="/converter"

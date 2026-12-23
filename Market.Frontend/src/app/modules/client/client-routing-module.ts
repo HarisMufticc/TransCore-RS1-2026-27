@@ -2,7 +2,8 @@ import { TransportOrdersComponent } from '../transport-orders/transport-orders.c
 import { DriverTransportsComponent } from '../driver-transports/driver-transports.component';
 import { DriverTransportDetailsComponent } from '../driver-transports/driver-transport-details.component';
 import { FinancialOverviewComponent } from '../transport-orders/financial-overview/financial-overview.component';
-import { NgModule } from '@angular/core';
+import { inject, NgModule } from '@angular/core';
+import { CurrentUserService } from '../../core/services/auth/current-user.service';
 import { RouterModule, Routes } from '@angular/router';
 
 import { PendingCmrComponent } from './pending-cmr/pending-cmr.component';
@@ -10,6 +11,7 @@ import { ClientLayoutComponent } from './client-layout/client-layout.component';
 import { MyProfileComponent } from '../account/my-profile/my-profile.component';
 import { ClientsComponent } from '../clients/clients.component';
 import { DriversComponent } from '../drivers/drivers.component';
+import { DashboardComponent } from '../dashboard/dashboard.component';
 import { VehiclesComponent } from '../vehicles/vehicles.component';
 
 import { UserRole } from '../../core/services/auth/user-role';
@@ -21,6 +23,11 @@ const routes: Routes = [
     component: ClientLayoutComponent,
 
     children: [
+      {
+        path: 'dashboard',
+        component: DashboardComponent,
+        data: myAuthData({ requireAuth: true, roles: [UserRole.Dispatcher] })
+      },
       {
         path: 'financial-overview',
         component: FinancialOverviewComponent,
@@ -76,7 +83,7 @@ const routes: Routes = [
       },
       {
         path: '',
-        redirectTo: 'profile',
+        redirectTo: () => inject(CurrentUserService).isDispatcher() ? 'dashboard' : 'profile',
         pathMatch: 'full'
       }
     ]
