@@ -1,11 +1,11 @@
 // Teget paleta
 $primary-color: #4976b5;
 $primary-light: #6b96d1;
-$primary-lighter: #e8f0f9;
+$primary-lighter: light-dark(#e8f0f9, var(--mat-sys-surface-container-high));
 $primary-dark: #3a5e91;
 
 $text-primary: #2c3e50;
-$text-secondary: #546e7a;
+$text-secondary: light-dark(#546e7a, var(--mat-sys-on-surface-variant));
 $border-color: rgba(73, 118, 181, 0.15);
 $hover-bg: rgba(73, 118, 181, 0.08);
 
@@ -20,7 +20,7 @@ $hover-bg: rgba(73, 118, 181, 0.08);
     gap: 24px;
     flex-wrap: wrap;
     padding: 16px 24px;
-    background: white;
+    background: light-dark(white, var(--mat-sys-surface));
     border-radius: 0 0 16px 16px;
   }
 
@@ -37,7 +37,7 @@ $hover-bg: rgba(73, 118, 181, 0.08);
       font-size: 20px;
       width: 20px;
       height: 20px;
-      color: $primary-color;
+      color: light-dark($primary-color, var(--mat-sys-primary));
     }
 
     .info-text,
@@ -47,7 +47,7 @@ $hover-bg: rgba(73, 118, 181, 0.08);
       gap: 4px;
 
       strong {
-        color: $primary-color;
+        color: light-dark($primary-color, var(--mat-sys-primary));
         font-weight: 600;
       }
     }
@@ -88,7 +88,7 @@ $hover-bg: rgba(73, 118, 181, 0.08);
             margin: 0;
           }
           .mdc-text-field--filled:not(.mdc-text-field--disabled) {
-            background-color: white !important;
+            background-color: light-dark(white, var(--mat-sys-surface)) !important;
           }
 
           .mat-form-field-flex {
@@ -102,7 +102,7 @@ $hover-bg: rgba(73, 118, 181, 0.08);
           }
 
           .mat-form-field-outline-thick {
-            color: $primary-color;
+            color: light-dark($primary-color, var(--mat-sys-primary));
           }
 
           .mat-form-field-infix {
@@ -116,13 +116,13 @@ $hover-bg: rgba(73, 118, 181, 0.08);
           }
 
           .mat-select-value {
-            color: $primary-color;
+            color: light-dark($primary-color, var(--mat-sys-primary));
             font-weight: 600;
             font-size: 15px;
           }
 
           .mat-select-arrow {
-            color: $primary-color;
+            color: light-dark($primary-color, var(--mat-sys-primary));
             margin: 0 0 0 4px;
           }
 
@@ -147,10 +147,10 @@ $hover-bg: rgba(73, 118, 181, 0.08);
         padding: 0 16px;
         border: 2px solid $border-color;
         border-radius: 8px;
-        color: $primary-color;
+        color: light-dark($primary-color, var(--mat-sys-primary));
         font-weight: 500;
         transition: all 0.3s ease;
-        background: white;
+        background: light-dark(white, var(--mat-sys-surface));
 
         mat-icon {
           font-size: 20px;
@@ -160,7 +160,7 @@ $hover-bg: rgba(73, 118, 181, 0.08);
 
         &:not(:disabled):hover {
           background: $primary-lighter;
-          border-color: $primary-color;
+          border-color: light-dark($primary-color, var(--mat-sys-primary));
           transform: translateY(-2px);
           box-shadow: 0 4px 12px rgba(73, 118, 181, 0.2);
         }
@@ -172,7 +172,7 @@ $hover-bg: rgba(73, 118, 181, 0.08);
         &:disabled {
           opacity: 0.4;
           cursor: not-allowed;
-          background: #f5f5f5;
+          background: light-dark(#f5f5f5, var(--mat-sys-surface-container));
           border-color: #e0e0e0;
           color: $text-secondary;
         }
@@ -204,7 +204,7 @@ $hover-bg: rgba(73, 118, 181, 0.08);
 
     &.mat-selected {
       background: $primary-lighter;
-      color: $primary-dark;
+      color: light-dark($primary-dark, var(--mat-sys-primary));
       font-weight: 600;
     }
 

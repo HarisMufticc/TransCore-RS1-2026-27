@@ -5,6 +5,7 @@ import { RouterModule, Routes } from '@angular/router';
 
 import { AdminLayoutComponent } from './admin-layout/admin-layout.component';
 import { ExchangeRatesComponent } from './finance/exchange-rates/exchange-rates.component';
+import { SettingsComponent } from '../shared/components/settings/settings.component';
 import { MyProfileComponent } from '../account/my-profile/my-profile.component';
 import { UsersComponent } from './users/users.component';
 import { ClientsComponent } from '../clients/clients.component';
@@ -52,6 +53,10 @@ const routes: Routes = [
       {
         path: 'exchange-rates',
         component: ExchangeRatesComponent
+      },
+      {
+        path: 'settings',
+        component: SettingsComponent
       },
       {
         path: 'profile',

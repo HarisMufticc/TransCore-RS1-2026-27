@@ -1,4 +1,5 @@
 import { Component, inject } from '@angular/core';
+import { ThemeService } from './core/services/theme.service';
 import { TranslateService } from '@ngx-translate/core';
 
 @Component({
@@ -13,6 +14,7 @@ export class AppComponent {
   protected readonly title = 'Market';
 
   constructor() {
+    inject(ThemeService);
     // Inicijalizacija translate servisa
     this.translate.addLangs(['en', 'bs']);
     this.translate.setFallbackLang('bs');

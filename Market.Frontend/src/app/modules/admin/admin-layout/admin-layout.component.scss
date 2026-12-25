@@ -6,14 +6,14 @@ $accent-color: #5b9bd5;
 $success-color: #66bb6a;
 $error-color: #ef5350;
 $warning-color: #ffa726;
-$text-primary: #212121;
-$text-secondary: #757575;
+$text-primary: light-dark(#212121, var(--mat-sys-on-surface));
+$text-secondary: light-dark(#757575, var(--mat-sys-on-surface-variant));
 $text-light: #9e9e9e;
-$background-page: linear-gradient(135deg, #f0f5fb 0%, #e3ecf7 100%);
+$background-page: var(--page-background, linear-gradient(135deg, #f0f5fb 0%, #e3ecf7 100%));
 $background-card: #ffffff;
-$border-color: #e3e8ef;
-$hover-color: #f5f8fc;
-$sidebar-bg: #ffffff;
+$border-color: light-dark(#e3e8ef, var(--mat-sys-outline-variant));
+$hover-color: light-dark(#f5f8fc, var(--mat-sys-surface-container-high));
+$sidebar-bg: light-dark(#fff, var(--mat-sys-surface));
 $sidebar-width: 280px;
 
 // Sidenav Container
@@ -256,7 +256,7 @@ $sidebar-width: 280px;
           background-color: $hover-color;
 
           mat-icon[matListItemIcon] {
-            color: $primary-color;
+            color: light-dark($primary-color, var(--mat-sys-primary));
             transform: translateX(4px);
           }
         }
@@ -268,7 +268,7 @@ $sidebar-width: 280px;
             rgba($primary-color, 0.15) 0%,
             rgba($accent-color, 0.1) 100%
           );
-          color: $primary-color;
+          color: light-dark($primary-color, var(--mat-sys-primary));
           font-weight: 600;
           box-shadow: 0 2px 8px rgba($primary-color, 0.15);
 
@@ -277,12 +277,12 @@ $sidebar-width: 280px;
           }
 
           mat-icon[matListItemIcon] {
-            color: $primary-color;
+            color: light-dark($primary-color, var(--mat-sys-primary));
             transform: scale(1.1);
           }
 
           span[matListItemTitle] {
-            color: $primary-color;
+            color: light-dark($primary-color, var(--mat-sys-primary));
           }
         }
 
@@ -326,7 +326,7 @@ $sidebar-width: 280px;
 
   // Main Content
   .main-content {
-    background: linear-gradient(135deg, #f0f5fb 0%, #e3ecf7 100%);
+    background: var(--page-background, linear-gradient(135deg, #f0f5fb 0%, #e3ecf7 100%));
     min-height: 100vh;
     overflow-y: auto;
 
@@ -395,7 +395,7 @@ $sidebar-width: 280px;
           rgba($primary-color, 0.1) 0%,
           rgba($accent-color, 0.05) 100%
         );
-        color: $primary-color;
+        color: light-dark($primary-color, var(--mat-sys-primary));
         font-weight: 600;
       }
 

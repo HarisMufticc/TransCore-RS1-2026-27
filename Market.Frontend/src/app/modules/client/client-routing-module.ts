@@ -8,6 +8,7 @@ import { RouterModule, Routes } from '@angular/router';
 
 import { PendingCmrComponent } from './pending-cmr/pending-cmr.component';
 import { ClientLayoutComponent } from './client-layout/client-layout.component';
+import { SettingsComponent } from '../shared/components/settings/settings.component';
 import { MyProfileComponent } from '../account/my-profile/my-profile.component';
 import { ClientsComponent } from '../clients/clients.component';
 import { DriversComponent } from '../drivers/drivers.component';
@@ -76,6 +77,10 @@ const routes: Routes = [
           requireAuth: true,
           roles: [UserRole.Dispatcher]
         })
+      },
+      {
+        path: 'settings',
+        component: SettingsComponent
       },
       {
         path: 'profile',

@@ -5,9 +5,9 @@
 
 $primary-color: #4976b5;
 $primary-dark: #3a5e91;
-$primary-lighter: #e8f0f9;
-$text-primary: #2c3e50;
-$text-secondary: #546e7a;
+$primary-lighter: light-dark(#e8f0f9, var(--mat-sys-surface-container-high));
+$text-primary: light-dark(#2c3e50, var(--mat-sys-on-surface));
+$text-secondary: light-dark(#546e7a, var(--mat-sys-on-surface-variant));
 $border-color: rgba(73, 118, 181, 0.15);
 $card-shadow: 0 2px 8px rgba(73, 118, 181, 0.08), 0 1px 3px rgba(0, 0, 0, 0.06);
 
@@ -17,11 +17,11 @@ $card-shadow: 0 2px 8px rgba(73, 118, 181, 0.08), 0 1px 3px rgba(0, 0, 0, 0.06);
   margin: 0 auto;
   min-height: 100vh;
   box-sizing: border-box;
-  background: linear-gradient(135deg, #f0f5fb 0%, #e3ecf7 100%);
+  background: var(--page-background, linear-gradient(135deg, #f0f5fb 0%, #e3ecf7 100%));
 }
 
 @mixin card {
-  background: #ffffff;
+  background: light-dark(#fff, var(--mat-sys-surface));
   border-radius: 16px;
   border: 1px solid $border-color;
   box-shadow: $card-shadow;
