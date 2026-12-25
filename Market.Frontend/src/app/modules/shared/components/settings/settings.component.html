@@ -1,0 +1,80 @@
+<section>
+  <h1>Postavke</h1>
+  <div class="panels">
+    <mat-card appearance="outlined">
+      <h2><mat-icon>business</mat-icon>Podaci firme</h2>
+      @if (loading || saving) {
+        <mat-progress-bar mode="indeterminate" aria-label="Obrada podataka firme" />
+      }
+      @if (error) {
+        <p role="alert">{{ error }}</p>
+        @if (!company) {
+          <button mat-stroked-button (click)="loadCompany()">Pokušaj ponovo</button>
+        }
+      }
+      @if (company) {
+        @if (auth.isOwner()) {
+          <form [formGroup]="form" (ngSubmit)="saveCompany()" (input)="saved = false">
+            <mat-form-field appearance="outline">
+              <mat-label>Naziv firme</mat-label>
+              <input matInput formControlName="name" maxlength="150" [readonly]="saving">
+              <mat-error>Unesite naziv firme.</mat-error>
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Adresa</mat-label>
+              <input matInput formControlName="address" maxlength="200" [readonly]="saving">
+              <mat-error>Unesite adresu firme.</mat-error>
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Telefon</mat-label>
+              <input matInput type="tel" formControlName="phoneNumber" maxlength="30" [readonly]="saving">
+              <mat-error>Unesite ispravan broj telefona.</mat-error>
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>E-mail</mat-label>
+              <input matInput type="email" formControlName="email" maxlength="200" [readonly]="saving">
+              <mat-error>Unesite ispravnu e-mail adresu.</mat-error>
+            </mat-form-field>
+            <button mat-flat-button type="submit" [disabled]="form.invalid || form.pristine || saving">
+              {{ saving ? 'Čuvanje…' : 'Sačuvaj podatke' }}
+            </button>
+            @if (saved) { <p role="status">Podaci firme su sačuvani.</p> }
+          </form>
+        } @else if (company.name) {
+          <dl>
+            <dt>Naziv firme</dt><dd>{{ company.name }}</dd>
+            <dt>Adresa</dt><dd>{{ company.address }}</dd>
+            <dt>Telefon</dt><dd>{{ company.phoneNumber }}</dd>
+            <dt>E-mail</dt><dd>{{ company.email }}</dd>
+          </dl>
+        } @else {
+          <p>Podaci firme još nisu evidentirani.</p>
+        }
+      }
+    </mat-card>
+    <mat-card appearance="outlined">
+      <h2><mat-icon>palette</mat-icon>Tema aplikacije</h2>
+      <p>Odabrana tema automatski se čuva za vaš račun.</p>
+      <div class="options" role="group" aria-label="Odabir teme">
+        @for (option of [types.Light, types.Dark]; track option) {
+          <button mat-stroked-button [attr.aria-pressed]="theme.current() === option"
+                  [disabled]="theme.busy()" (click)="theme.save(option)">
+            <mat-icon>{{ option === types.Light ? 'light_mode' : 'dark_mode' }}</mat-icon>
+            {{ option === types.Light ? 'Svijetla' : 'Tamna' }}
+          </button>
+        }
+      </div>
+      <button mat-button [disabled]="theme.busy()" (click)="theme.save(types.Light, true)">
+        <mat-icon>restore</mat-icon>Vrati podrazumijevanu temu
+      </button>
+      @if (theme.busy()) {
+        <mat-progress-bar mode="indeterminate" aria-label="Obrada teme" />
+      }
+      @if (theme.error()) {
+        <p role="alert">{{ theme.error() }}</p>
+        <button mat-stroked-button (click)="theme.load()">Ponovo učitaj temu</button>
+      }
+      @if (theme.message()) { <p role="status">{{ theme.message() }}</p> }
+    </mat-card>
+  </div>
+</section>

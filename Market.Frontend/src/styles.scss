@@ -7,13 +7,16 @@
 @use '@angular/material' as mat;
 
 html {
-  // Keep the starter light appearance consistent across pages and overlays.
-  // Light/dark switching will be introduced separately in Issue #20.
+  // Material follows the authenticated user’s color scheme, including overlays.
+  &.dark-theme {
+    color-scheme: dark;
+    --page-background: var(--mat-sys-surface-container-low);
+  }
   color-scheme: light;
 
   @include mat.theme((
     color: (
-      theme-type: light,
+      theme-type: color-scheme,
       primary: mat.$azure-palette,
       tertiary: mat.$blue-palette,
     ),

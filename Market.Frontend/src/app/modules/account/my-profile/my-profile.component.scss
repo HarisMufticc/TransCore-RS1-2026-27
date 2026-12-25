@@ -2,7 +2,7 @@
 // pa ima neutralan izgled: naslov + dvije Material kartice, bez stilova jednog od ta dva dijela.
 
 $primary-blue: #4a90e2;
-$text-light: #666666;
+$text-light: light-dark(#666, var(--mat-sys-on-surface-variant));
 
 .profile-page {
   max-width: 1100px;

@@ -51,6 +51,10 @@
 
     </a>
 
+    <a mat-button routerLink="/client/settings" routerLinkActive="active" ariaCurrentWhenActive="page">
+      <mat-icon>settings</mat-icon> Postavke
+    </a>
+
     @if (auth.isDriver()) {
       <a mat-button routerLink="/client/driver-transports" routerLinkActive="active" ariaCurrentWhenActive="page">
         <mat-icon>local_shipping</mat-icon>
