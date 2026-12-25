@@ -1,0 +1,44 @@
+<section>
+  <header>
+    <h1>Obavijesti</h1>
+    <button mat-stroked-button (click)="refresh()" [disabled]="isLoading || !!readingId">
+      <mat-icon>refresh</mat-icon> Osvježi
+    </button>
+  </header>
+  @if (isLoading) {
+    <mat-progress-bar mode="indeterminate" aria-label="Učitavanje obavijesti" />
+  }
+  @if (actionError || errorMessage) {
+    <p role="alert">{{ actionError || errorMessage }}</p>
+  }
+  @if (!errorMessage) {
+    @for (item of items; track item.id) {
+      <mat-card appearance="outlined" [class.unread]="!item.isRead">
+        <div class="summary">
+          <mat-icon>{{ item.type === types.VehicleRegistrationExpiring ? 'local_shipping' :
+            item.type === types.CmrRejected ? 'report_problem' : 'description' }}</mat-icon>
+          <h2>{{ item.title }}</h2>
+          <span>{{ item.isRead ? 'Pročitano' : 'Nepročitano' }}</span>
+          <time [attr.datetime]="item.createdAtUtc">{{ formatDate(item.createdAtUtc) }}</time>
+        </div>
+        <p>{{ item.message }}</p>
+        <div class="actions">
+          @if (item.vehicleId || item.transportOrderId) {
+            <button mat-button (click)="read(item, true)" [disabled]="!!readingId">
+              {{ item.vehicleId ? 'Otvori vozilo' : 'Otvori nalog i CMR' }}
+              <mat-icon>open_in_new</mat-icon>
+            </button>
+          }
+          @if (!item.isRead) {
+            <button mat-button (click)="read(item)" [disabled]="!!readingId">
+              <mat-icon>done</mat-icon>{{ readingId === item.id ? 'Označavanje…' : 'Označi kao pročitano' }}
+            </button>
+          }
+        </div>
+      </mat-card>
+    } @empty {
+      @if (!isLoading) { <p role="status">Trenutno nemate obavijesti.</p> }
+    }
+    <app-fit-paginator-bar [vm]="this" />
+  }
+</section>

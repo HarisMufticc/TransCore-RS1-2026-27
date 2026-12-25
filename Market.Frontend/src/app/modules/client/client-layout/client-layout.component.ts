@@ -1,5 +1,6 @@
 import { Component, inject, computed } from '@angular/core';
 import { UserRole } from '../../../core/services/auth/user-role';
+import { NotificationsApiService } from '../../../api-services/notifications/notifications-api.service';
 import { AuthFacadeService } from '../../../core/services/auth/auth-facade.service';
 
 /**
@@ -12,6 +13,7 @@ import { AuthFacadeService } from '../../../core/services/auth/auth-facade.servi
   styleUrl: './client-layout.component.scss'
 })
 export class ClientLayoutComponent {
+  readonly unreadCount$ = inject(NotificationsApiService).unreadCount$;
 
   // Provide access to the authenticated employee.
   readonly auth = inject(AuthFacadeService);

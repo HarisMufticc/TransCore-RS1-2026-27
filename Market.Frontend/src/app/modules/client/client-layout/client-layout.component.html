@@ -51,6 +51,12 @@
 
     </a>
 
+    @let unread = unreadCount$ | async;
+    <a mat-button routerLink="/client/notifications" routerLinkActive="active" ariaCurrentWhenActive="page"
+       [attr.aria-label]="unread === null ? 'Obavijesti' : 'Obavijesti, nepročitano: ' + unread">
+      <mat-icon [matBadge]="unread" [matBadgeHidden]="!unread" matBadgeSize="small">notifications</mat-icon>
+      Obavijesti
+    </a>
     <a mat-button routerLink="/client/settings" routerLinkActive="active" ariaCurrentWhenActive="page">
       <mat-icon>settings</mat-icon> Postavke
     </a>
