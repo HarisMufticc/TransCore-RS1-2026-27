@@ -1,4 +1,5 @@
 using Market.Application.Modules.CmrDocuments.Common;
+using Market.Application.Modules.Notifications.Common;
 using Market.Domain.Enums;
 
 namespace Market.Application.Modules.CmrDocuments.Commands.Reject;
@@ -20,6 +21,7 @@ public sealed class RejectCmrDocumentCommandHandler(
             document.ReviewedByUserId = currentUser.UserId;
             document.ReviewedAtUtc = DateTime.UtcNow;
             document.RejectionReason = request.RejectionReason!.Trim();
+            CmrNotifications.OnRejected(ctx, document);
 
             await ctx.SaveChangesAsync(token);
         }, ct);

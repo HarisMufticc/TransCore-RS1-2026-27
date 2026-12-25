@@ -1,4 +1,5 @@
 ﻿using Market.Application.Modules.CmrDocuments.Common;
+using Market.Application.Modules.Notifications.Common;
 using Market.Domain.Entities.Documents;
 using Market.Domain.Enums;
 using FluentValidation.Results;
@@ -111,6 +112,7 @@ public sealed class UploadCmrDocumentCommandHandler(
                     };
 
                     ctx.CmrDocuments.Add(document);
+                    await CmrNotifications.OnSubmittedAsync(ctx, document, token);
 
                     await ctx.SaveChangesAsync(token);
 
