@@ -48,7 +48,10 @@
     @if (documents.length) { <h3>Historija verzija</h3> }
     @if (documentError) { <p role="alert">{{ documentError }}</p> }
     @for (doc of documents; track doc.id) {
-      <article>
+      <article [class.linked]="doc.id === linkedCmrId">
+        @if (doc.id === linkedCmrId) {
+          <strong #linkedVersion>Verzija iz obavijesti</strong>
+        }
         <div class="row">
           <strong>Verzija {{ doc.versionNumber }}{{ doc.isLatestVersion ? ' · Najnovija' : '' }}</strong>
           <span class="badge" [class.rejected]="doc.reviewStatus === reviewStatus.Rejected"

@@ -1,6 +1,7 @@
+@let mobile = (narrow$ | async)?.matches;
 <mat-sidenav-container class="sidenav-container">
   <!-- SIDEBAR -->
-  <mat-sidenav mode="side" opened class="sidenav">
+  <mat-sidenav #drawer [mode]="mobile ? 'over' : 'side'" [opened]="!mobile" class="sidenav">
     <!-- SIDEBAR HEADER WITH USER INFO -->
     <div class="sidebar-header">
       <!-- User Info -->
@@ -42,6 +43,12 @@
 
     <!-- NAVIGATION MENU -->
     <mat-nav-list>
+      @let unread = unreadCount$ | async;
+      <a mat-list-item routerLink="/admin/notifications" routerLinkActive="active" ariaCurrentWhenActive="page"
+         [attr.aria-label]="unread === null ? 'Obavijesti' : 'Obavijesti, nepročitano: ' + unread">
+        <mat-icon matListItemIcon [matBadge]="unread" [matBadgeHidden]="!unread" matBadgeSize="small">notifications</mat-icon>
+        <span matListItemTitle>Obavijesti</span>
+      </a>
       <a mat-list-item routerLink="/admin/dashboard" routerLinkActive="active" ariaCurrentWhenActive="page">
         <mat-icon matListItemIcon>dashboard</mat-icon> <span matListItemTitle>Kontrolna ploča</span>
       </a>
@@ -100,6 +107,11 @@
 
   <!-- MAIN CONTENT -->
   <mat-sidenav-content class="main-content">
-    <router-outlet></router-outlet>
+    @if (mobile) {
+      <button mat-icon-button aria-label="Otvori navigaciju" (click)="drawer.open()">
+        <mat-icon>menu</mat-icon>
+      </button>
+    }
+    <router-outlet (activate)="mobile && drawer.close()"></router-outlet>
   </mat-sidenav-content>
 </mat-sidenav-container>

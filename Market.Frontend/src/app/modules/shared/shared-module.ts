@@ -1,3 +1,4 @@
+import { NotificationsComponent } from './components/notifications/notifications.component';
 import { SettingsComponent } from './components/settings/settings.component';
 import { CmrDocumentsComponent } from './components/cmr-documents/cmr-documents.component';
 import { CurrencySelectorComponent } from './components/currency-selector/currency-selector.component';
@@ -20,6 +21,7 @@ import { ApiUrlPipe } from './pipes/api-url.pipe';
 
 @NgModule({
   declarations: [
+    NotificationsComponent,
     SettingsComponent,
     CmrDocumentsComponent,
     CurrencySelectorComponent,
@@ -43,6 +45,7 @@ import { ApiUrlPipe } from './pipes/api-url.pipe';
     DialogHelperService
   ],
   exports:[
+    NotificationsComponent,
     SettingsComponent,
     CmrDocumentsComponent,
     CurrencySelectorComponent,

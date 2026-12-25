@@ -1,6 +1,7 @@
 import {
   Component,
   DestroyRef,
+  ElementRef,
   EventEmitter,
   Output,
   inject,
@@ -11,6 +12,7 @@ import {
   ViewChild
 } from '@angular/core';
 
+import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize, Subscription } from 'rxjs';
 import { HttpEventType } from '@angular/common/http';
@@ -46,6 +48,13 @@ import {
   styleUrl: './cmr-documents.component.scss'
 })
 export class CmrDocumentsComponent implements OnChanges {
+
+  readonly linkedCmrId = Number(inject(ActivatedRoute).snapshot.queryParamMap.get('cmrId'));
+
+  @ViewChild('linkedVersion')
+  set linkedVersion(target: ElementRef<HTMLElement> | undefined) {
+    target?.nativeElement.scrollIntoView({ block: 'center' });
+  }
 
   private readonly api = inject(CmrDocumentsApiService);
   private readonly destroyRef = inject(DestroyRef);
