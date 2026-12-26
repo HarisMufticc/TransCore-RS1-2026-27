@@ -12,7 +12,8 @@ public sealed class CreateExchangeRateCommandValidator : AbstractValidator<Creat
         RuleFor(x => x.CurrencyCode)
             .Cascade(CascadeMode.Stop)
             .NotEmpty().WithMessage("Valuta je obavezna.")
-            .Length(CurrencyEntity.Constraints.CodeLength).WithMessage("Oznaka valute mora imati tačno 3 slova (npr. USD).");
+            .Must(CurrencyCodeRules.IsValid)
+            .WithMessage("Oznaka valute mora imati tačno 3 slova (npr. USD).");
 
         RuleFor(x => x.RateToBase)
             .GreaterThan(0).WithMessage("Kurs mora biti veći od 0.")

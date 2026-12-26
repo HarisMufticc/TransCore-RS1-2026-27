@@ -20,6 +20,8 @@ public sealed class UpdateDriverCommandValidator : AbstractValidator<UpdateDrive
             .WithMessage("Prezime može sadržavati najviše {MaxLength} znakova.");
 
         RuleFor(x => x.PhoneNumber)
+            .Must(value => string.IsNullOrWhiteSpace(value) || ContactValidation.IsPhone(value))
+            .WithMessage("Broj telefona nije ispravan.")
             .MaximumLength(DriverEntity.Constraints.PhoneNumberMaxLength)
             .WithMessage("Telefon može sadržavati najviše {MaxLength} znakova.");
 

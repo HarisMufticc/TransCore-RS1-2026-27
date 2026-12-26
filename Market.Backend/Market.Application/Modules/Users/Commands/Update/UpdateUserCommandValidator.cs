@@ -31,7 +31,7 @@ public sealed class UpdateUserCommandValidator
         RuleFor(x => x.Email)
             .NotEmpty()
             .WithMessage("Email adresa je obavezna.")
-            .EmailAddress()
+            .Must(ContactValidation.IsEmail)
             .WithMessage("Email adresa nije ispravna.")
             .MaximumLength(200)
             .WithMessage("Email može sadržavati najviše 200 znakova.");

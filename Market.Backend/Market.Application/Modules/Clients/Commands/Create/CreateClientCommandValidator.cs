@@ -24,12 +24,13 @@ public sealed class CreateClientCommandValidator
             .MaximumLength(ClientEntity.Constraints.EmailMaxLength)
             .WithMessage("Email može sadržavati najviše {MaxLength} znakova.");
 
-        RuleFor(x => x.Email!.Trim())
-            .EmailAddress().WithMessage("Email adresa nije ispravna.")
-            .When(x => !string.IsNullOrWhiteSpace(x.Email))
-            .OverridePropertyName(nameof(CreateClientCommand.Email));
+        RuleFor(x => x.Email)
+            .Must(value => string.IsNullOrWhiteSpace(value) || ContactValidation.IsEmail(value))
+            .WithMessage("Email adresa nije ispravna.");
 
         RuleFor(x => x.PhoneNumber)
+            .Must(value => string.IsNullOrWhiteSpace(value) || ContactValidation.IsPhone(value))
+            .WithMessage("Broj telefona nije ispravan.")
             .MaximumLength(ClientEntity.Constraints.PhoneNumberMaxLength)
             .WithMessage("Telefon može sadržavati najviše {MaxLength} znakova.");
 

@@ -10,6 +10,6 @@ public sealed class ForgotPasswordCommandValidator : AbstractValidator<ForgotPas
             .NotEmpty().WithMessage("Email je obavezan.")
             .MaximumLength(MarketUserEntity.Constraints.EmailMaxLength)
             .WithMessage($"Email može imati najviše {MarketUserEntity.Constraints.EmailMaxLength} znakova.")
-            .EmailAddress().WithMessage("Email nije ispravan.");
+            .Must(ContactValidation.IsEmail).WithMessage("Email nije ispravan.");
     }
 }

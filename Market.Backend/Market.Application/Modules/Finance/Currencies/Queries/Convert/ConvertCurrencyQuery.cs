@@ -8,7 +8,7 @@ public sealed class ConvertCurrencyQuery : IRequest<ConvertCurrencyQueryDto>
     /// <summary>Largest amount that can be converted (keeps the calculation far from decimal overflow).</summary>
     public const decimal MaxAmount = 1_000_000_000_000m;
 
-    public decimal Amount { get; init; }
+    public decimal? Amount { get; init; }
 
     /// <summary>Source currency code (case-insensitive), e.g. "EUR".</summary>
     public string From { get; init; } = string.Empty;

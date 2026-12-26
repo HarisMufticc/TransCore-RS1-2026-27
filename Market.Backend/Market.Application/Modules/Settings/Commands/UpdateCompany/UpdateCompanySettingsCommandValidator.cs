@@ -17,13 +17,11 @@ public sealed class UpdateCompanySettingsCommandValidator : AbstractValidator<Up
         RuleFor(x => x.PhoneNumber).Cascade(CascadeMode.Stop)
             .NotEmpty().WithMessage("Telefon je obavezan.")
             .MaximumLength(Limits.PhoneNumberMaxLength).WithMessage("Telefon može imati najviše {MaxLength} znakova.")
-            .Must(value => System.Text.RegularExpressions.Regex.IsMatch(value.Trim(), @"^\+?[0-9() ./\-]+$") &&
-                value.Any(char.IsAsciiDigit)).WithMessage("Broj telefona nije ispravan.");
+            .Must(ContactValidation.IsPhone).WithMessage("Broj telefona nije ispravan.");
 
         RuleFor(x => x.Email).Cascade(CascadeMode.Stop)
             .NotEmpty().WithMessage("E-mail adresa je obavezna.")
             .MaximumLength(Limits.EmailMaxLength).WithMessage("E-mail može imati najviše {MaxLength} znakova.")
-            .Must(value => System.Net.Mail.MailAddress.TryCreate(value.Trim(), out var email)
-                && email.Address == value.Trim()).WithMessage("E-mail adresa nije ispravna.");
+            .Must(ContactValidation.IsEmail).WithMessage("E-mail adresa nije ispravna.");
     }
 }
