@@ -1,3 +1,4 @@
+import { AppValidators } from '../../../../core/forms/validators';
 import { Component, DestroyRef, inject, Input, OnChanges, SimpleChanges } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
@@ -9,6 +10,7 @@ import { TransportExpensesApiService } from '../../../../api-services/transport-
 import { GetTransportOrderFinancialSummaryQueryDto } from '../../../../api-services/transport-orders/transport-orders-api.model';
 import { TransportOrdersApiService } from '../../../../api-services/transport-orders/transport-orders-api.service';
 import { BaseListPagedComponent } from '../../../../core/components/base-classes/base-list-paged-component';
+import { applyServerErrors } from '../../../../core/forms/server-errors';
 import { getErrorMessage } from '../../../../core/interceptors/error-logging-interceptor.service';
 import { DialogHelperService } from '../../../shared/services/dialog-helper.service';
 import { DialogButton, DialogType } from '../../../shared/models/dialog-config.model';
@@ -47,22 +49,13 @@ export class TransportExpensesComponent extends BaseListPagedComponent<Transport
 
   readonly filters = this.fb.group({
     expenseCategoryId: this.fb.control<number | null>(null),
-    dateFrom: [''],
-    dateTo: ['']
+    dateFrom: ['', AppValidators.calendarDate],
+    dateTo: ['', AppValidators.calendarDate]
   });
   readonly form = this.fb.group({
     expenseCategoryId: [0, Validators.min(1)],
-    amount: this.fb.control('', [
-      Validators.required, Validators.pattern(/^\d{1,16}([.,]\d{1,2})?$/),
-      control => {
-        // Reject amounts that would change when serialized as a JSON number.
-        const [whole, fraction = ''] = String(control.value).replace(',', '.').split('.');
-        const cents = fraction.replace(/0+$/, '');
-        const normalized = whole.replace(/^0+(?=\d)/, '') + (cents ? '.' + cents : '');
-        return String(Number(normalized)) === normalized ? null : { precision: true };
-      }
-    ]),
-    expenseDate: ['', [Validators.required, Validators.pattern(/^(?!0001-01-01)\d{4}-\d{2}-\d{2}$/)]],
+    amount: this.fb.control('', [Validators.required, AppValidators.money]),
+    expenseDate: ['', [Validators.required, AppValidators.calendarDate]],
     description: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(500)]]
   });
 
@@ -112,7 +105,7 @@ export class TransportExpensesComponent extends BaseListPagedComponent<Transport
   }
 
   applyFilters(): void {
-    if (this.invalidRange) return;
+    if (this.filters.invalid || this.invalidRange) return;
     Object.assign(this.request, this.filters.getRawValue());
     this.goToPage(1);
   }
@@ -198,7 +191,7 @@ export class TransportExpensesComponent extends BaseListPagedComponent<Transport
         this.refreshExpenses();
       },
       error: error => {
-        this.actionError = getErrorMessage(error);
+        this.actionError = this.editing ? applyServerErrors(this.form, error) : getErrorMessage(error);
         this.refreshExpenses();
       }
     });

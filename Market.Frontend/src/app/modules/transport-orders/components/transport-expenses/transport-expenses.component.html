@@ -59,13 +59,15 @@
               <mat-option [value]="category.id">{{ category.name }}</mat-option>
             }
           </mat-select>
-          <mat-error>Odaberite kategoriju.</mat-error>
+          <mat-error>{{ form.controls.expenseCategoryId.getError('server') || 'Odaberite kategoriju.' }}</mat-error>
         </mat-form-field>
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Iznos (BAM)</mat-label>
           <input matInput inputmode="decimal" formControlName="amount" />
           <mat-error>
-            @if (form.controls.amount.hasError('precision') && !form.controls.amount.hasError('pattern')) {
+            @if (form.controls.amount.hasError('server')) {
+              <app-fit-field-error [control]="form.controls.amount" />
+            } @else if (form.controls.amount.hasError('precision')) {
               Iznos je prevelik za tačan prikaz. Unesite manji iznos.
             } @else {
               Unesite nenegativan iznos s najviše 16 cifara i dvije decimale.
@@ -75,12 +77,12 @@
         <mat-form-field appearance="outline">
           <mat-label>Datum troška</mat-label>
           <input matInput type="date" formControlName="expenseDate" />
-          <mat-error>Unesite datum troška.</mat-error>
+          <mat-error>{{ form.controls.expenseDate.getError('server') || 'Unesite datum troška.' }}</mat-error>
         </mat-form-field>
         <mat-form-field appearance="outline" class="wide">
           <mat-label>Opis</mat-label>
           <textarea matInput rows="2" maxlength="500" formControlName="description"></textarea>
-          <mat-error>Unesite opis do 500 znakova.</mat-error>
+          <mat-error>{{ form.controls.description.getError('server') || 'Unesite opis do 500 znakova.' }}</mat-error>
         </mat-form-field>
       </div>
       <button mat-flat-button type="submit" [disabled]="busy || form.invalid">Sačuvaj trošak</button>
@@ -100,15 +102,17 @@
       </mat-form-field>
       <mat-form-field appearance="outline">
         <mat-label>Datum od</mat-label>
-        <input matInput type="date" formControlName="dateFrom" />
+        <input matInput type="date" formControlName="dateFrom" min="0001-01-02" max="9999-12-31" />
+        <mat-error>Unesite ispravan datum.</mat-error>
       </mat-form-field>
       <mat-form-field appearance="outline">
         <mat-label>Datum do</mat-label>
-        <input matInput type="date" formControlName="dateTo" />
+        <input matInput type="date" formControlName="dateTo" min="0001-01-02" max="9999-12-31" />
+        <mat-error>Unesite ispravan datum.</mat-error>
       </mat-form-field>
     </div>
     @if (invalidRange) { <p role="alert">Krajnji datum ne može biti prije početnog.</p> }
-    <button mat-stroked-button type="submit" [disabled]="invalidRange || isLoading">Filtriraj troškove</button>
+    <button mat-stroked-button type="submit" [disabled]="filters.invalid || invalidRange || isLoading">Filtriraj troškove</button>
     <button mat-button type="button" (click)="filters.reset(); applyFilters()">Poništi filtere</button>
   </form>
   @if (errorMessage) {

@@ -13,5 +13,6 @@ public sealed class UpdateDriverCommand : IRequest
 
     public string? DrivingLicenseNumber { get; init; }
 
+    [JsonRequired]
     public bool IsEnabled { get; init; }
 }

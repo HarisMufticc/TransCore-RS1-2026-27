@@ -8,7 +8,6 @@ public sealed class ListTransportExpensesQuery : IRequest<ListTransportExpensesR
     public DateOnly? DateFrom { get; init; }
     public DateOnly? DateTo { get; init; }
 
-    // Validate raw values before PageRequest normalizes them.
     public ExpensePaging Paging { get; init; } = new();
 
     public sealed class ExpensePaging

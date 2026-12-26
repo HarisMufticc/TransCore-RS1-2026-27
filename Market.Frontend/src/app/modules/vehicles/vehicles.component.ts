@@ -1,3 +1,4 @@
+import { AppValidators } from '../../core/forms/validators';
 import { ActivatedRoute } from '@angular/router';
 import { Component, DestroyRef, ElementRef, inject, OnInit, ViewChild } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
@@ -78,8 +79,7 @@ export class VehiclesComponent
     ]],
     registrationExpiryDate: ['', [
       Validators.required,
-      Validators.pattern(/^\d{4}-\d{2}-\d{2}$/),
-      Validators.pattern(/^(?!0001-01-01$).+$/)
+      AppValidators.calendarDate
     ]],
     isEnabled: [true]
   });

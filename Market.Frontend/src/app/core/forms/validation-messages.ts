@@ -19,6 +19,8 @@ type MessageFactory = (error: any) => ValidationMessage;
  */
 const DEFAULT_MESSAGES: Record<string, MessageFactory> = {
   required: () => ({ key: 'VALIDATION.REQUIRED' }),
+  phone: () => ({ key: 'VALIDATION.PHONE' }),
+  calendarDate: () => ({ key: 'VALIDATION.DATE' }),
   email: () => ({ key: 'VALIDATION.EMAIL' }),
   minlength: (e) => ({ key: 'VALIDATION.MIN_LENGTH', params: { min: e.requiredLength } }),
   maxlength: (e) => ({ key: 'VALIDATION.MAX_LENGTH', params: { max: e.requiredLength } }),

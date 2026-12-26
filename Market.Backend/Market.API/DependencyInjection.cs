@@ -58,9 +58,15 @@ public static class DependencyInjection
                             {
                                 Field = FieldErrorDto.ToCamelCasePath(kv.Key),
 
-                                Message = string.IsNullOrWhiteSpace(e.ErrorMessage)
-                                    ? "Neispravna vrijednost."
-                                    : e.ErrorMessage
+                                Message = kv.Key switch
+                                {
+                                    "$" or "" => "Provjerite format zahtjeva i obavezna polja.",
+                                    _ when kv.Key.StartsWith("$.") || e.Exception is not null ||
+                                        string.IsNullOrWhiteSpace(e.ErrorMessage) ||
+                                        e.ErrorMessage.StartsWith("The ", StringComparison.Ordinal)
+                                        => $"Neispravna ili nedostajuća vrijednost za polje {FieldErrorDto.ToCamelCasePath(kv.Key)}.",
+                                    _ => e.ErrorMessage
+                                }
                             }))
                         .ToList();
 

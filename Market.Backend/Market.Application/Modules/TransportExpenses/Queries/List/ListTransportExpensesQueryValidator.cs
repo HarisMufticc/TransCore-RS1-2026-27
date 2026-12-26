@@ -8,6 +8,8 @@ public sealed class ListTransportExpensesQueryValidator : AbstractValidator<List
             .WithMessage("ID transportnog naloga mora biti veći od nule.");
         RuleFor(x => x.ExpenseCategoryId).GreaterThan(0)
             .WithMessage("ID kategorije mora biti veći od nule.");
+        RuleFor(x => x.DateFrom).NotEqual(DateOnly.MinValue).WithMessage("Početni datum nije ispravan.");
+        RuleFor(x => x.DateTo).NotEqual(DateOnly.MinValue).WithMessage("Krajnji datum nije ispravan.");
         RuleFor(x => x.DateTo).GreaterThanOrEqualTo(x => x.DateFrom)
             .When(x => x.DateFrom.HasValue && x.DateTo.HasValue)
             .WithMessage("Krajnji datum ne može biti prije početnog datuma.");

@@ -39,8 +39,8 @@ export class UsersComponent extends BaseListPagedComponent<ListUsersQueryDto, Li
     isEnabled: new FormControl<boolean | null>(null)
   });
   readonly form = this.fb.nonNullable.group({
-    firstname: ['', [Validators.required, Validators.maxLength(USER_CONSTRAINTS.firstnameMaxLength)]],
-    lastname: ['', [Validators.required, Validators.maxLength(USER_CONSTRAINTS.lastnameMaxLength)]],
+    firstname: ['', [Validators.required, AppValidators.nonBlank, Validators.maxLength(USER_CONSTRAINTS.firstnameMaxLength)]],
+    lastname: ['', [Validators.required, AppValidators.nonBlank, Validators.maxLength(USER_CONSTRAINTS.lastnameMaxLength)]],
     email: ['', [Validators.required, Validators.email, Validators.maxLength(USER_CONSTRAINTS.emailMaxLength)]],
     address: ['', Validators.maxLength(USER_CONSTRAINTS.addressMaxLength)],
     city: ['', Validators.maxLength(USER_CONSTRAINTS.cityMaxLength)],

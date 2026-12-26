@@ -8,18 +8,24 @@ public sealed class CreateDriverCommandValidator
     public CreateDriverCommandValidator()
     {
         RuleFor(x => x.FirstName)
-            .NotEmpty()
-            .MaximumLength(DriverEntity.Constraints.FirstNameMaxLength);
+            .NotEmpty().WithMessage("Ime vozača je obavezno.")
+            .MaximumLength(DriverEntity.Constraints.FirstNameMaxLength)
+            .WithMessage("Dozvoljeno je najviše {MaxLength} znakova.");
 
         RuleFor(x => x.LastName)
-            .NotEmpty()
-            .MaximumLength(DriverEntity.Constraints.LastNameMaxLength);
+            .NotEmpty().WithMessage("Prezime vozača je obavezno.")
+            .MaximumLength(DriverEntity.Constraints.LastNameMaxLength)
+            .WithMessage("Dozvoljeno je najviše {MaxLength} znakova.");
 
         RuleFor(x => x.PhoneNumber)
-            .MaximumLength(DriverEntity.Constraints.PhoneNumberMaxLength);
+            .Must(value => string.IsNullOrWhiteSpace(value) || ContactValidation.IsPhone(value))
+            .WithMessage("Broj telefona nije ispravan.")
+            .MaximumLength(DriverEntity.Constraints.PhoneNumberMaxLength)
+            .WithMessage("Dozvoljeno je najviše {MaxLength} znakova.");
 
         RuleFor(x => x.DrivingLicenseNumber)
             .MaximumLength(
-                DriverEntity.Constraints.DrivingLicenseNumberMaxLength);
+                DriverEntity.Constraints.DrivingLicenseNumberMaxLength)
+            .WithMessage("Dozvoljeno je najviše {MaxLength} znakova.");
     }
 }

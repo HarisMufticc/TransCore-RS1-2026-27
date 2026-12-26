@@ -8,7 +8,10 @@ public sealed class LoginCommandValidator : AbstractValidator<LoginCommand>
     public LoginCommandValidator()
     {
         RuleFor(x => x.Email)
-            .NotEmpty().WithMessage("Email je obavezan.");
+            .Cascade(CascadeMode.Stop)
+            .NotEmpty().WithMessage("Email je obavezan.")
+            .MaximumLength(MarketUserEntity.Constraints.EmailMaxLength).WithMessage("Email može imati najviše {MaxLength} znakova.")
+            .Must(ContactValidation.IsEmail).WithMessage("Email nije ispravan.");
 
         RuleFor(x => x.Password)
             .NotEmpty().WithMessage("Lozinka je obavezna.")
