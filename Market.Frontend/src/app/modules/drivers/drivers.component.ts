@@ -1,3 +1,4 @@
+import { AppValidators } from '../../core/forms/validators';
 import { Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -70,7 +71,7 @@ export class DriversComponent
       Validators.maxLength(100),
       Validators.pattern(/\S/)
     ]],
-    phoneNumber: ['', Validators.maxLength(30)],
+    phoneNumber: ['', [Validators.maxLength(30), AppValidators.phone]],
     drivingLicenseNumber: ['', Validators.maxLength(50)],
     isEnabled: [true]
   });

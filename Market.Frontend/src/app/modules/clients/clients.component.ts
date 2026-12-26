@@ -1,3 +1,4 @@
+import { AppValidators } from '../../core/forms/validators';
 import { Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -69,7 +70,7 @@ export class ClientsComponent
       Validators.email,
       Validators.maxLength(200)
     ]],
-    phoneNumber: ['', Validators.maxLength(30)],
+    phoneNumber: ['', [Validators.maxLength(30), AppValidators.phone]],
     address: ['', Validators.maxLength(200)],
     city: ['', Validators.maxLength(100)],
     country: ['', Validators.maxLength(100)]

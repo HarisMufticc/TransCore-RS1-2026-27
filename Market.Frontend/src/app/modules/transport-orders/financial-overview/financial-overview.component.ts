@@ -1,3 +1,4 @@
+import { AppValidators } from '../../../core/forms/validators';
 import { Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -40,7 +41,7 @@ export class FinancialOverviewComponent extends BaseListPagedComponent<Financial
   detailError = '';
 
   private periodForm() {
-    const rules = [Validators.required, Validators.pattern(/^(?!0001-01-01)\d{4}-\d{2}-\d{2}$/)];
+    const rules = [Validators.required, AppValidators.calendarDate];
     return this.fb.group({
       dateFrom: [this.today.slice(0, 8) + '01', rules],
       dateTo: [this.today, rules]

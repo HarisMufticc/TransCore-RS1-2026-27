@@ -16,6 +16,35 @@ export const PASSWORD_MIN_LENGTH = 8;
  *     validators: [Validators.required, Validators.min(0), AppValidators.integer] })
  */
 export class AppValidators {
+  static phone(control: AbstractControl): ValidationErrors | null {
+    const value = String(control.value ?? '').trim();
+    if (!value) return null;
+    return /^\+?[0-9() ./-]+$/.test(value) && /[0-9]/.test(value) ? null : { phone: true };
+  }
+
+  static nonBlank(control: AbstractControl): ValidationErrors | null {
+    return isEmpty(control.value) ? { required: true } : null;
+  }
+
+  static calendarDate(control: AbstractControl): ValidationErrors | null {
+    const value = control.value;
+    if (!value) return null;
+    const date = new Date(value + 'T00:00:00Z');
+    return value > '0001-01-01' && value <= '9999-12-31' && Number.isFinite(date.getTime())
+      && date.toISOString().slice(0, 10) === value ? null : { calendarDate: true };
+  }
+
+  // Reject amounts that would change when serialized as a JSON number.
+  static money(control: AbstractControl): ValidationErrors | null {
+    const value = String(control.value ?? '');
+    if (!value) return null;
+    if (!/^\d{1,16}([.,]\d{1,2})?$/.test(value)) return { pattern: true };
+    const [whole, fraction = ''] = value.replace(',', '.').split('.');
+    const cents = fraction.replace(/0+$/, '');
+    const normalized = whole.replace(/^0+(?=\d)/, '') + (cents ? '.' + cents : '');
+    return String(Number(normalized)) === normalized ? null : { precision: true };
+  }
+
   /** Cijeli broj (bez decimala). Greška: { integer: true } */
   static integer(control: AbstractControl): ValidationErrors | null {
     const value = control.value;

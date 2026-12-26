@@ -18,7 +18,7 @@ mat-card-content { padding-top: 20px; }
 .error, .notice { padding: 12px; border: 1px solid currentColor; border-radius: 6px; overflow-wrap: anywhere; }
 .hint { font-size: 0.875rem; line-height: 1.5; }
 .empty-state { padding: 24px; text-align: center; }
-@media (max-width: 700px) {
+@media (max-width: 900px) {
   .orders-page { padding: 12px; }
   .form-grid { grid-template-columns: 1fr; }
   .filters { align-items: stretch; }

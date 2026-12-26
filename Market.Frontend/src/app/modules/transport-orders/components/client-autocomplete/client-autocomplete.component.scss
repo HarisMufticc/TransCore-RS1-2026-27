@@ -1,5 +1,10 @@
 :host {
   display: block;
+  min-width: 0;
+}
+
+button[matSuffix] {
+  margin-inline-end: 4px;
 }
 
 mat-form-field {

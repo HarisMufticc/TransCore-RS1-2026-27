@@ -64,6 +64,7 @@ export class ExchangeRatesComponent
       Validators.required,
       // najmanji pozitivan broj sa 6 decimala
       Validators.min(0.000001),
+      Validators.max(999999999999.9999),
       AppValidators.maxDecimals(6)
     ]),
     validFromUtc: new FormControl<Date | null>(new Date(), [Validators.required])

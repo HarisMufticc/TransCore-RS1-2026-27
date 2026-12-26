@@ -25,7 +25,7 @@
     <mat-form-field appearance="outline"><mat-label>Planirani datum od</mat-label>
       <input matInput type="date" formControlName="plannedFrom" min="1900-01-01" max="9998-12-31">
     </mat-form-field>
-    <mat-form-field appearance="outline"><mat-label>Planirani datum do (uključivo)</mat-label>
+    <mat-form-field appearance="outline"><mat-label>Datum do (uključivo)</mat-label>
       <input matInput type="date" formControlName="plannedTo" min="1900-01-01" max="9998-12-31">
     </mat-form-field>
     <button mat-stroked-button type="submit">Pretraži</button>
@@ -128,18 +128,26 @@
               <input matInput formControlName="unloadingAddress" maxlength="250" required>
               <mat-error><app-fit-field-error [control]="form.controls.unloadingAddress" /></mat-error>
             </mat-form-field>
-            <mat-form-field appearance="outline"><mat-label>Planirani početak (Sarajevo)</mat-label>
+            <mat-form-field appearance="outline"><mat-label>Početak (Sarajevo)</mat-label>
               <input matInput type="datetime-local" step="60" formControlName="plannedStart" required>
               <mat-error><app-fit-field-error [control]="form.controls.plannedStart" /></mat-error>
             </mat-form-field>
-            <mat-form-field appearance="outline"><mat-label>Planirani završetak (Sarajevo)</mat-label>
+            <mat-form-field appearance="outline"><mat-label>Završetak (Sarajevo)</mat-label>
               <input matInput type="datetime-local" step="60" formControlName="plannedEnd" required>
               <mat-error><app-fit-field-error [control]="form.controls.plannedEnd" /></mat-error>
             </mat-form-field>
             <p class="hint full-width">Nepostojeći i dvosmisleni termini pri promjeni sata nisu dozvoljeni. Nepromijenjeni sačuvani UTC termini ostaju očuvani.</p>
-            <mat-form-field appearance="outline"><mat-label>Dogovorena cijena (BAM)</mat-label>
-              <input matInput type="number" min="0" step="0.01" formControlName="agreedPrice" required>
-              <mat-error><app-fit-field-error [control]="form.controls.agreedPrice" /></mat-error>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic"><mat-label>Dogovorena cijena (BAM)</mat-label>
+              <input matInput inputmode="decimal" formControlName="agreedPrice" required>
+              <mat-error>
+                @if (form.controls.agreedPrice.hasError("server")) {
+                  <app-fit-field-error [control]="form.controls.agreedPrice" />
+                } @else if (form.controls.agreedPrice.hasError("precision")) {
+                  Cijena je prevelika za tačan prikaz.
+                } @else {
+                  Unesite nenegativnu cijenu s najviše 16 cifara i dvije decimale.
+                }
+              </mat-error>
             </mat-form-field>
             <mat-form-field appearance="outline"><mat-label>Napomena</mat-label>
               <textarea matInput rows="3" maxlength="500" formControlName="notes"></textarea>

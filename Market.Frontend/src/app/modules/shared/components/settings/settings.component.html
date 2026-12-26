@@ -18,22 +18,22 @@
             <mat-form-field appearance="outline">
               <mat-label>Naziv firme</mat-label>
               <input matInput formControlName="name" maxlength="150" [readonly]="saving">
-              <mat-error>Unesite naziv firme.</mat-error>
+              <mat-error><app-fit-field-error [control]="form.controls.name" /></mat-error>
             </mat-form-field>
             <mat-form-field appearance="outline">
               <mat-label>Adresa</mat-label>
               <input matInput formControlName="address" maxlength="200" [readonly]="saving">
-              <mat-error>Unesite adresu firme.</mat-error>
+              <mat-error><app-fit-field-error [control]="form.controls.address" /></mat-error>
             </mat-form-field>
             <mat-form-field appearance="outline">
               <mat-label>Telefon</mat-label>
               <input matInput type="tel" formControlName="phoneNumber" maxlength="30" [readonly]="saving">
-              <mat-error>Unesite ispravan broj telefona.</mat-error>
+              <mat-error><app-fit-field-error [control]="form.controls.phoneNumber" /></mat-error>
             </mat-form-field>
             <mat-form-field appearance="outline">
               <mat-label>E-mail</mat-label>
               <input matInput type="email" formControlName="email" maxlength="200" [readonly]="saving">
-              <mat-error>Unesite ispravnu e-mail adresu.</mat-error>
+              <mat-error><app-fit-field-error [control]="form.controls.email" /></mat-error>
             </mat-form-field>
             <button mat-flat-button type="submit" [disabled]="form.invalid || form.pristine || saving">
               {{ saving ? 'Čuvanje…' : 'Sačuvaj podatke' }}

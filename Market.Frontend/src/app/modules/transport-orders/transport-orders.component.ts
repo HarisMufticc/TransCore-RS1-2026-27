@@ -1,3 +1,4 @@
+import { AppValidators } from '../../core/forms/validators';
 import { DialogHelperService } from '../shared/services/dialog-helper.service';
 import { AuthFacadeService } from '../../core/services/auth/auth-facade.service';
 import { ActivatedRoute } from '@angular/router';
@@ -212,15 +213,7 @@ export class TransportOrdersComponent
       Validators.required
     ),
 
-    agreedPrice: this.fb.control<number | null>(
-      null,
-      [
-        Validators.required,
-        Validators.min(0),
-        Validators.max(9999999999999999.99),
-        Validators.pattern(/^\d+(\.\d{1,2})?$/)
-      ]
-    ),
+    agreedPrice: this.fb.nonNullable.control('', [Validators.required, AppValidators.money]),
 
     notes: this.fb.nonNullable.control(
       '',
@@ -684,7 +677,7 @@ export class TransportOrdersComponent
               details.plannedEndAtUtc
             ),
 
-            agreedPrice: details.agreedPrice,
+            agreedPrice: String(details.agreedPrice),
 
             notes: details.notes ?? ''
           }, { emitEvent: false });
@@ -770,7 +763,7 @@ export class TransportOrdersComponent
 
     if (
       value.clientId === null ||
-      value.agreedPrice === null
+      !value.agreedPrice
     ) {
       return;
     }
@@ -855,7 +848,7 @@ export class TransportOrdersComponent
       plannedStartAtUtc,
       plannedEndAtUtc,
 
-      agreedPrice: value.agreedPrice,
+      agreedPrice: Number(value.agreedPrice.replace(',', '.')),
 
       notes: value.notes.trim() || null
     };

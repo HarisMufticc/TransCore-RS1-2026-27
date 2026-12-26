@@ -182,11 +182,11 @@ export class MyProfileComponent
     return new FormGroup<ProfileForm>({
       firstname: new FormControl('', {
         nonNullable: true,
-        validators: [Validators.required, Validators.maxLength(this.limits.firstnameMaxLength)]
+        validators: [Validators.required, AppValidators.nonBlank, Validators.maxLength(this.limits.firstnameMaxLength)]
       }),
       lastname: new FormControl('', {
         nonNullable: true,
-        validators: [Validators.required, Validators.maxLength(this.limits.lastnameMaxLength)]
+        validators: [Validators.required, AppValidators.nonBlank, Validators.maxLength(this.limits.lastnameMaxLength)]
       }),
       address: new FormControl('', {
         nonNullable: true,
