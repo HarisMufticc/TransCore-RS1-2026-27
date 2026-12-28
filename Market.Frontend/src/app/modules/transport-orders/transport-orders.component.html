@@ -105,11 +105,17 @@
           }
           <p>Vozač: {{ selectedOrder.driverFullName || 'Nije dodijeljen' }} · Vozilo: {{ selectedOrder.vehicleRegistrationPlate || 'Nije dodijeljeno' }} {{ selectedOrder.vehicleBrand }} {{ selectedOrder.vehicleModel }}</p>
         }
+        @if (creating) {
+          <h3 aria-live="polite">Korak {{ step + 1 }} od {{ steps.length }} · {{ steps[step] }}</h3>
+          <mat-progress-bar mode="determinate" [value]="(step + 1) * 100 / steps.length" aria-label="Napredak kreiranja naloga" />
+        }
         @if (formError) { <p class="error" role="alert">{{ formError }}</p> }
         @if (isSaving) { <mat-progress-bar mode="indeterminate" aria-label="Čuvanje naloga" /> }
         <form [formGroup]="form" (ngSubmit)="save()">
+          @if (!creating || step !== 3) {
           <fieldset class="form-grid" [disabled]="isSaving">
             <legend class="section-title">Podaci naloga</legend>
+            @if (!creating || step === 0) {
             <div class="full-width">
               <app-client-autocomplete label="Klijent" [required]="true" [selectedClient]="selectedClient"
                 [disabled]="readOnly || isSaving" (clientChange)="onClientSelected($event)" />
@@ -122,6 +128,8 @@
               <input matInput formControlName="cargoDescription" maxlength="500" required>
               <mat-error><app-fit-field-error [control]="form.controls.cargoDescription" /></mat-error>
             </mat-form-field>
+            }
+            @if (!creating || step === 1) {
             <mat-form-field appearance="outline" class="">
               <mat-label>Adresa utovara</mat-label>
               <input matInput formControlName="loadingAddress" maxlength="250" required>
@@ -132,6 +140,8 @@
               <input matInput formControlName="unloadingAddress" maxlength="250" required>
               <mat-error><app-fit-field-error [control]="form.controls.unloadingAddress" /></mat-error>
             </mat-form-field>
+            }
+            @if (!creating || step === 2) {
             <mat-form-field appearance="outline"><mat-label>Početak (Sarajevo)</mat-label>
               <input matInput type="datetime-local" step="60" formControlName="plannedStart" required>
               <mat-error><app-fit-field-error [control]="form.controls.plannedStart" /></mat-error>
@@ -157,6 +167,8 @@
               <textarea matInput rows="3" maxlength="500" formControlName="notes"></textarea>
               <mat-error><app-fit-field-error [control]="form.controls.notes" /></mat-error>
             </mat-form-field>
+            }
+            @if (!creating || step === 1) {
             <h3 class="full-width">Lokacije i cestovna ruta</h3>
             <p class="hint full-width">Odaberite markere na mapi ili unesite koordinate ručno. Za svaku lokaciju unesite obje koordinate ili ostavite oba polja prazna. Promjena adrese uklanja njen marker; ponovo potvrdite lokaciju.</p>
             <mat-form-field appearance="outline"><mat-label>Utovar — geografska širina</mat-label>
@@ -175,7 +187,10 @@
               <input matInput type="number" step="0.000001" min="-180" max="180" formControlName="unloadingLongitude">
               <mat-error><app-fit-field-error [control]="form.controls.unloadingLongitude" /></mat-error>
             </mat-form-field>
+            }
           </fieldset>
+          }
+          @if (!creating || step === 1) {
           <app-transport-route-map [loadingPoint]="loadingPoint" [unloadingPoint]="unloadingPoint"
             [geometry]="geometry" [readOnly]="readOnly || isSaving"
             (loadingPointChange)="onPointChange('loading', $event)"
@@ -197,10 +212,34 @@
             } @else if (!isRouteLoading) { <p>Trenutna cestovna ruta nije izračunata.</p> }
             <p class="hint">Procijenjena ruta za teretno vozilo nije garantovana navigacija za konkretne dimenzije i masu kamiona. Pri spremanju server određuje autoritativnu udaljenost.</p>
           </div>
+          }
+          @if (creating && step === 3 && preview; as order) {
+            <section class="order-review" aria-label="Pregled prije potvrde">
+              <p><strong>Klijent:</strong> {{ selectedClient?.name }} (ID {{ order.clientId }})</p>
+              <p><strong>Teret:</strong> {{ order.cargoDescription }}</p>
+              <p><strong>Utovar:</strong> {{ order.loadingAddress }}
+                @if (loadingPoint) { ({{ loadingPoint.latitude }}, {{ loadingPoint.longitude }}) }
+              </p>
+              <p><strong>Istovar:</strong> {{ order.unloadingAddress }}
+                @if (unloadingPoint) { ({{ unloadingPoint.latitude }}, {{ unloadingPoint.longitude }}) }
+              </p>
+              @if (routeResult) { <p>Procijenjena udaljenost: {{ routeResult.distanceKm | number:'1.2-2' }} km</p> }
+              <p><strong>Početak (Sarajevo):</strong> {{ formatBusinessDate(order.plannedStartAtUtc) }}</p>
+              <p><strong>Završetak (Sarajevo):</strong> {{ formatBusinessDate(order.plannedEndAtUtc) }}</p>
+              <p><strong>Dogovorena cijena:</strong> {{ order.agreedPrice | number:'1.2-2' }} BAM</p>
+              @if (order.notes) { <p><strong>Napomena:</strong> {{ order.notes }}</p> }
+              <p>Potvrdom ćete kreirati nalog u statusu Nacrt.</p>
+            </section>
+          }
           <div class="form-actions">
-            @if (!readOnly) {
+            @if (creating && step > 0) {
+              <button mat-stroked-button type="button" (click)="previousStep()" [disabled]="isSaving">Nazad</button>
+            }
+            @if (creating && step < 3) {
+              <button mat-flat-button type="button" (click)="nextStep()">{{ step === 2 ? 'Pregledaj nalog' : 'Dalje' }}</button>
+            } @else if (!readOnly) {
               <button mat-flat-button color="primary" type="submit" [disabled]="isSaving || isLoadingDetails">
-                {{ isSaving ? 'Čuvanje...' : 'Sačuvaj nalog' }}
+                {{ isSaving ? 'Čuvanje...' : creating ? 'Potvrdi kreiranje' : 'Sačuvaj nalog' }}
               </button>
             }
             <button mat-button type="button" (click)="closeEditor()" [disabled]="isSaving || isLoadingDetails || isClosing || isCancelling || refreshingClosure">

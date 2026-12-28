@@ -45,9 +45,13 @@ public sealed class ListClientsQueryHandler(IAppDbContext ctx)
                 x.Country.ToLower() == country);
         }
 
-        // Sort and project entities into DTOs.
-        var projectedQuery = query
-            .OrderBy(x => x.Name)
+        // Break ties by ID before paging, including rows with missing contact data.
+        var column = ListClientsQuery.SortColumns[request.SortBy];
+        var ordered = request.SortDirection.Equals("desc", StringComparison.OrdinalIgnoreCase)
+            ? query.OrderByDescending(column)
+            : query.OrderBy(column);
+
+        var projectedQuery = ordered
             .ThenBy(x => x.Id)
             .Select(x => new ListClientsQueryDto
             {

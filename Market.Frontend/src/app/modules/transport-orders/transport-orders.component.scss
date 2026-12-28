@@ -6,8 +6,9 @@ h1 { margin: 0; }
 .table-scroll { overflow-x: auto; }
 table { width: 100%; }
 .row-actions { flex-wrap: nowrap; }
-.editor { margin-top: 24px; }
-.closure { overflow-wrap: anywhere; }
+.editor { margin-top: 24px; scroll-margin-top: 80px; }
+.closure, .order-review { overflow-wrap: anywhere; }
+.order-review { margin-block: 20px; }
 mat-card-content { padding-top: 20px; }
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; border: 0; padding: 0; margin: 0; min-width: 0; }
 .form-grid mat-form-field { min-width: 0; }

@@ -2,6 +2,7 @@ import { AppValidators } from '../../core/forms/validators';
 import { Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Sort } from '@angular/material/sort';
 import { Observable, Subscription, filter, switchMap, finalize } from 'rxjs';
 
 import { ClientsApiService } from '../../api-services/clients/clients-api.service';
@@ -110,6 +111,14 @@ export class ClientsComponent
           this.stopLoading(getErrorMessage(error));
         }
       });
+  }
+
+  sortClients(sort: Sort): void {
+    if (!sort.direction) return;
+    this.request.sortBy = sort.active;
+    this.request.sortDirection = sort.direction;
+    this.request.paging.page = 1;
+    this.loadPagedData();
   }
 
   applyFilters(): void {

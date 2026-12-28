@@ -18,6 +18,15 @@ public sealed class ListClientsQueryValidator
             .MaximumLength(ClientEntity.Constraints.CountryMaxLength)
             .WithMessage("Država može sadržavati najviše {MaxLength} znakova.");
 
+        RuleFor(x => x.SortBy)
+            .Must(column => column != null && ListClientsQuery.SortColumns.ContainsKey(column))
+            .WithMessage("Odabrana kolona za sortiranje nije dozvoljena.");
+
+        RuleFor(x => x.SortDirection)
+            .Must(direction => string.Equals(direction, "asc", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(direction, "desc", StringComparison.OrdinalIgnoreCase))
+            .WithMessage("Smjer sortiranja mora biti asc ili desc.");
+
         RuleFor(x => x.Paging.Page)
             .InclusiveBetween(1, 1_000_000).WithMessage("Broj stranice mora biti između 1 i 1000000.");
 
