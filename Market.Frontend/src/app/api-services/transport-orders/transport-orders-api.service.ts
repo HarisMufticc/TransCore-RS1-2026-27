@@ -86,6 +86,10 @@ export class TransportOrdersApiService {
     );
   }
 
+  cancel(id: number): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/${id}/cancel`, null);
+  }
+
   close(id: number): Observable<void> {
     return this.http.post<void>(`${this.baseUrl}/${id}/close`, null);
   }

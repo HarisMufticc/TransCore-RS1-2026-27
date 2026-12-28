@@ -72,6 +72,7 @@ export class TransportOrdersComponent
   private readonly dialogs = inject(DialogHelperService);
   readonly auth = inject(AuthFacadeService);
   isClosing = false;
+  isCancelling = false;
   refreshingClosure = false;
   closureError = '';
 
@@ -254,11 +255,48 @@ export class TransportOrdersComponent
 
   get isOrderActionBlocked(): boolean {
     return this.editorOpen || this.assignmentOrder !== null || this.isSaving ||
-      this.isLoadingDetails || this.isPlanning || this.isAssigning;
+      this.isLoadingDetails || this.isPlanning || this.isAssigning || this.isCancelling;
   }
 
   canPlan(status: TransportOrderStatus): boolean { return status === TransportOrderStatus.Draft; }
   canAssign(status: TransportOrderStatus): boolean { return status === TransportOrderStatus.Planned; }
+
+  canCancel(status: TransportOrderStatus): boolean {
+    return (this.auth.isOwner() || this.auth.isDispatcher()) &&
+      (status === TransportOrderStatus.Draft || status === TransportOrderStatus.Planned ||
+        status === TransportOrderStatus.Assigned);
+  }
+
+  cancelOrder(order: ListTransportOrdersQueryDto): void {
+    if (!this.canCancel(order.status) || this.isCancelling || this.refreshingClosure ||
+        (this.editorOpen ? !this.readOnly || this.selectedOrder !== order || this.closureError : this.isOrderActionBlocked)) return;
+
+    this.isCancelling = true;
+    this.dialogs.open({
+      type: DialogType.QUESTION,
+      title: 'Otkazivanje naloga',
+      message: `Želite li otkazati nalog #${order.id}? Ovu odluku nije moguće poništiti.`,
+      buttons: [
+        { type: DialogButton.CANCEL, label: 'Odustani' },
+        { type: DialogButton.YES, label: 'Potvrdi otkazivanje', color: 'primary' }
+      ]
+    }).pipe(
+      switchMap(result => result?.button === DialogButton.YES ? this.api.cancel(order.id) : EMPTY),
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.isCancelling = false)
+    ).subscribe({
+      next: () => {
+        this.toaster.success('Transportni nalog je otkazan.');
+        this.refreshOrder(order.id);
+      },
+      error: error => {
+        this.toaster.error(error.status === 0
+          ? 'Odgovor servera nije primljen. Provjerite status naloga.'
+          : getErrorMessage(error));
+        this.refreshOrder(order.id);
+      }
+    });
+  }
 
   closeOrder(order: GetTransportOrderByIdQueryDto): void {
     if (this.isClosing || this.refreshingClosure || this.closureError || this.selectedOrder !== order ||
@@ -281,22 +319,23 @@ export class TransportOrdersComponent
     ).subscribe({
       next: () => {
         this.toaster.success('Transportni nalog je zatvoren.');
-        this.refreshClosure(order.id);
+        this.refreshOrder(order.id);
       },
       error: error => {
         this.toaster.error(error.status === 0
           ? 'Odgovor servera nije primljen. Provjerite status naloga.'
           : getErrorMessage(error));
-        this.refreshClosure(order.id);
+        this.refreshOrder(order.id);
       }
     });
   }
 
-  refreshClosure(id: number): void {
-    if (this.selectedOrder?.id !== id || this.refreshingClosure) return;
+  refreshOrder(id: number): void {
+    if (this.refreshingClosure) return;
+    this.loadPagedData();
+    if (this.selectedOrder?.id !== id) return;
     this.refreshingClosure = true;
     this.closureError = '';
-    this.loadPagedData();
     this.api.getById(id).pipe(
       takeUntilDestroyed(this.destroyRef),
       finalize(() => this.refreshingClosure = false)
@@ -704,7 +743,7 @@ export class TransportOrdersComponent
 
   closeEditor(): void {
 
-    if (this.isSaving || this.isLoadingDetails || this.isClosing || this.refreshingClosure) {
+    if (this.isSaving || this.isLoadingDetails || this.isClosing || this.isCancelling || this.refreshingClosure) {
       return;
     }
 
