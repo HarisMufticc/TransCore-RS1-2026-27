@@ -231,6 +231,18 @@ export class TransportOrdersComponent
   selectedOrder: GetTransportOrderByIdQueryDto | null = null;
 
   editorOpen = false;
+  readonly steps = ['Klijent i teret', 'Relacija', 'Termini i cijena', 'Pregled i potvrda'];
+  private readonly stepFields = [
+    ['clientId', 'cargoDescription'],
+    ['loadingAddress', 'unloadingAddress', 'loadingLatitude', 'loadingLongitude', 'unloadingLatitude', 'unloadingLongitude'],
+    ['plannedStart', 'plannedEnd', 'agreedPrice', 'notes']
+  ] as const;
+  step = 0;
+  preview: CreateTransportOrderCommand | null = null;
+
+  get creating(): boolean {
+    return !this.readOnly && this.selectedOrderId === null;
+  }
 
   readOnly = false;
 
@@ -448,7 +460,7 @@ export class TransportOrdersComponent
 
   @ViewChild('editor', { read: ElementRef })
   set editor(element: ElementRef<HTMLElement> | undefined) {
-    if (element && this.readOnly && this.orderRoute.snapshot.queryParamMap.has('orderId')) {
+    if (element && (this.creating || (this.readOnly && this.orderRoute.snapshot.queryParamMap.has('orderId')))) {
       element.nativeElement.scrollIntoView({ block: 'start' });
     }
   }
@@ -753,6 +765,8 @@ export class TransportOrdersComponent
   }
 
   private resetEditor(): void {
+    this.step = 0;
+    this.preview = null;
     this.closureError = '';
 
     this.form.enable({ emitEvent: false });
@@ -777,35 +791,29 @@ export class TransportOrdersComponent
     this.savedDistanceKm = null;
   }
 
-  // Save transport order
-
-  save(): void {
-
-    if (
-      !this.editorOpen ||
-      this.readOnly ||
-      this.isSaving ||
-      this.isLoadingDetails
-    ) {
-      return;
-    }
-
+  previousStep(): void {
+    if (this.step === 0 || this.isSaving) return;
+    this.preview = null;
     this.formError = null;
-    this.routeWarning = null;
+    this.step--;
+  }
 
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      return;
+  nextStep(): void {
+    if (!this.creating || this.isSaving || this.step >= this.stepFields.length) return;
+    this.formError = null;
+    const fields = this.stepFields[this.step];
+    fields.forEach(name => this.form.controls[name].markAsTouched());
+    if (fields.some(name => this.form.controls[name].invalid)) return;
+    if (this.step === 1 && !this.validCoordinates()) return;
+    if (this.step === 2) {
+      this.preview = this.prepareOrder() ?? null;
+      if (!this.preview) return;
     }
+    this.step++;
+  }
 
+  private validCoordinates(): boolean {
     const value = this.form.getRawValue();
-
-    if (
-      value.clientId === null ||
-      !value.agreedPrice
-    ) {
-      return;
-    }
 
     if (
       (value.loadingLatitude === null) !==
@@ -814,7 +822,7 @@ export class TransportOrdersComponent
       this.formError =
         'Potrebne su obje koordinate mjesta utovara.';
 
-      return;
+      return false;
     }
 
     if (
@@ -824,8 +832,18 @@ export class TransportOrdersComponent
       this.formError =
         'Potrebne su obje koordinate mjesta istovara.';
 
+      return false;
+    }
+    return true;
+  }
+
+  private prepareOrder(): CreateTransportOrderCommand | undefined {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
       return;
     }
+    const value = this.form.getRawValue();
+    if (value.clientId === null || !value.agreedPrice || !this.validCoordinates()) return;
 
     let plannedStartAtUtc: string;
     let plannedEndAtUtc: string;
@@ -868,7 +886,7 @@ export class TransportOrdersComponent
       return;
     }
 
-    const payload: CreateTransportOrderCommand = {
+    return {
 
       clientId: value.clientId,
 
@@ -891,7 +909,15 @@ export class TransportOrdersComponent
 
       notes: value.notes.trim() || null
     };
+  }
 
+  save(): void {
+    if (!this.editorOpen || this.readOnly || this.isSaving || this.isLoadingDetails) return;
+    if (this.creating && (this.step !== 3 || !this.preview)) return;
+    this.formError = null;
+    this.routeWarning = null;
+    const payload = this.prepareOrder();
+    if (!payload) return;
     const isEdit = this.selectedOrderId !== null;
 
     const request: Observable<{ id: number }> =
@@ -938,6 +964,14 @@ export class TransportOrdersComponent
             if (name) {
               this.form.controls[name].setErrors({ server: field.message });
               this.form.controls[name].markAsTouched();
+            }
+          }
+          if (this.creating) {
+            const invalidStep = this.stepFields.findIndex(fields =>
+              fields.some(name => this.form.controls[name].invalid));
+            if (invalidStep >= 0) {
+              this.preview = null;
+              this.step = invalidStep;
             }
           }
         }
@@ -1083,15 +1117,8 @@ export class TransportOrdersComponent
   }
 
   formatBusinessDate(value: string): string {
-
-    return new Intl.DateTimeFormat('bs-BA', {
-
-      timeZone: this.businessTimeZone,
-
-      dateStyle: 'medium',
-
-      timeStyle: 'short'
-
-    }).format(new Date(value));
+    const [date, time] = this.utcToLocal(value).split('T');
+    const [year, month, day] = date.split('-');
+    return `${day}.${month}.${year}. ${time}`;
   }
 }

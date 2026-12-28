@@ -13,6 +13,8 @@ export interface ListClientsQueryDto {
 }
 
 export class ListClientsRequest extends BasePagedQuery {
+  sortBy?: string;
+  sortDirection?: 'asc' | 'desc';
   search: string | null = null;
   city: string | null = null;
   country: string | null = null;
