@@ -11,12 +11,12 @@ using Market.Domain.Entities.Identity;
 
 namespace Market.Infrastructure.Database.Seeders;
 
-/// <summary>Preserves the starter authentication demo accounts for development and isolated tests.</summary>
+/// <summary>Initializes development reference data and the optional owner account.</summary>
 public static class DynamicDataSeeder
 {
     public static async Task SeedAsync(DatabaseContext context)
     {
-        await SeedUsersAsync(context);
+        await SeedCategoriesAsync(context);
         await SeedExchangeRatesAsync(context);
     }
 
@@ -73,105 +73,22 @@ public static class DynamicDataSeeder
         await transaction.CommitAsync();
     }
 
-    private static async Task SeedUsersAsync(DatabaseContext context)
+    private static async Task SeedCategoriesAsync(DatabaseContext context)
     {
-        if (await context.Users.AnyAsync())
-            return;
-
-        var hasher = new PasswordHasher<MarketUserEntity>();
-
-        var admin = new MarketUserEntity
+        var names = await context.ExpenseCategories.IgnoreQueryFilters().Select(x => x.Name).ToListAsync();
+        foreach (var name in new[] { "Gorivo", "Putarina", "Parking", "Dnevnica", "Servis", "Ostalo" })
         {
-            Firstname = "Admin",
-            Lastname = "Market",
-            Email = "admin@market.local",
-            PasswordHash = hasher.HashPassword(null!, "Admin123!"),
-            Address = "Maršala Tita 1",
-            City = "Sarajevo",
-            IsAdmin = true,
-            IsManager = false,
-            IsEmployee = false,
-            IsEnabled = true,
-            CreatedAtUtc = DateTime.UtcNow
-        };
-
-        var manager = new MarketUserEntity
-        {
-            Firstname = "Manager",
-            Lastname = "Market",
-            Email = "manager@market.local",
-            PasswordHash = hasher.HashPassword(null!, "Manager123!"),
-            Address = "Ferhadija 12",
-            City = "Sarajevo",
-            IsAdmin = false,
-            IsManager = true,
-            IsEmployee = false,
-            IsEnabled = true,
-            CreatedAtUtc = DateTime.UtcNow
-        };
-
-        var employee = new MarketUserEntity
-        {
-            Firstname = "Employee",
-            Lastname = "Market",
-            Email = "employee@market.local",
-            PasswordHash = hasher.HashPassword(null!, "Employee123!"),
-            Address = "Kralja Tvrtka 5",
-            City = "Zenica",
-            IsAdmin = false,
-            IsManager = false,
-            IsEmployee = true,
-            IsEnabled = true,
-            CreatedAtUtc = DateTime.UtcNow
-        };
-
-        var dummyForSwagger = new MarketUserEntity
-        {
-            Firstname = "Swagger",
-            Lastname = "Demo",
-            Email = "string",
-            PasswordHash = hasher.HashPassword(null!, "string"),
-            Address = "Zmaja od Bosne 8",
-            City = "Sarajevo",
-            IsAdmin = false,
-            IsManager = false,
-            IsEmployee = true,
-            IsEnabled = true,
-            CreatedAtUtc = DateTime.UtcNow
-        };
-
-        var dummyForTests = new MarketUserEntity
-        {
-            Firstname = "Test",
-            Lastname = "User",
-            Email = "test",
-            PasswordHash = hasher.HashPassword(null!, "test123"),
-            Address = "Titova 3",
-            City = "Tuzla",
-            IsAdmin = false,
-            IsManager = false,
-            IsEmployee = true,
-            IsEnabled = true,
-            CreatedAtUtc = DateTime.UtcNow
-        };
-
-        context.Users.AddRange(
-            admin,
-            manager,
-            employee,
-            dummyForSwagger,
-            dummyForTests
-        );
-
+            if (!names.Contains(name, StringComparer.OrdinalIgnoreCase))
+                context.ExpenseCategories.Add(new ExpenseCategoryEntity { Name = name, IsEnabled = true });
+        }
         await context.SaveChangesAsync();
-        Console.WriteLine("✅ Dynamic seed: demo users added.");
     }
 
     private static async Task SeedExchangeRatesAsync(DatabaseContext context)
     {
         const string source = "Seed (približno)";
 
-        if (await context.ExchangeRates.AnyAsync(r => r.Source == source))
+        if (await context.ExchangeRates.IgnoreQueryFilters().AnyAsync(r => r.Source == source))
             return;
 
         // KM za 1 jedinicu valute, redom za 01.01, 01.04, 01.07. i 01.10.2026.
@@ -196,6 +113,7 @@ public static class DynamicDataSeeder
             .Where(c => codes.Contains(c.Code))
             .ToDictionaryAsync(c => c.Code, c => c.Id);
 
+        var existing = await context.ExchangeRates.IgnoreQueryFilters().Where(x => validFromDates.Contains(x.ValidFromUtc)).Select(x => new { x.CurrencyId, x.ValidFromUtc }).ToListAsync();
         var rates = new List<ExchangeRateEntity>();
         foreach (var (code, values) in approximateRates)
         {
@@ -204,6 +122,9 @@ public static class DynamicDataSeeder
 
             for (var i = 0; i < validFromDates.Length; i++)
             {
+                if (existing.Any(x => x.CurrencyId == currencyId && x.ValidFromUtc == validFromDates[i]))
+                    continue;
+
                 rates.Add(new ExchangeRateEntity
                 {
                     CurrencyId = currencyId,
