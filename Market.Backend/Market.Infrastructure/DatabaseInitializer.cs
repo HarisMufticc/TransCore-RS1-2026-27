@@ -1,4 +1,4 @@
-﻿using Market.Infrastructure.Database;
+using Market.Infrastructure.Database;
 using Market.Infrastructure.Database.Seeders;
 using Market.Shared.Constants;
 using Microsoft.Extensions.DependencyInjection;
@@ -29,24 +29,18 @@ public static class DatabaseInitializer
         // SQL Server: applies pending migrations (same as "dotnet ef database update")
         await ctx.Database.MigrateAsync();
 
+        if (!env.IsDevelopment() && !env.IsTesting())
+            return;
+
+        // Demo credentials must never come from tracked application settings.
+        var builder = new ConfigurationBuilder();
         if (env.IsDevelopment())
-        {
-            // Bootstrap credentials may only come from User Secrets or environment variables.
-            // Do not accept credentials committed to appsettings files.
-            var ownerConfiguration = new ConfigurationBuilder()
-                .AddUserSecrets(Assembly.Load(env.ApplicationName), optional: true)
-                .AddEnvironmentVariables()
-                .Build();
-
-            await DynamicDataSeeder.SeedOwnerAsync(
-                ctx, env, ownerConfiguration,
-                scope.ServiceProvider.GetRequiredService<IPasswordHasher<MarketUserEntity>>());
-        }
-
-        // Demo data (the accounts from README) in Development and Testing, never in Production
-        if (env.IsDevelopment() || env.IsTesting())
-        {
-            await DynamicDataSeeder.SeedAsync(ctx);
-        }
+            builder.AddUserSecrets(Assembly.Load(env.ApplicationName), optional: true);
+        var secrets = builder.AddEnvironmentVariables().Build();
+        var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<MarketUserEntity>>();
+        await DynamicDataSeeder.SeedOwnerAsync(ctx, env, secrets, hasher);
+        await DynamicDataSeeder.SeedAsync(ctx);
+        await DemoTransportSeeder.SeedAsync(ctx, secrets, hasher,
+            scope.ServiceProvider.GetRequiredService<Market.Application.Abstractions.ICmrFileStorage>());
     }
 }
