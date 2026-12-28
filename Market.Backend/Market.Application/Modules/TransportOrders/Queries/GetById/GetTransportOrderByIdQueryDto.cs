@@ -51,6 +51,9 @@ public sealed class GetTransportOrderByIdQueryDto
     public CmrReviewStatus? LatestCmrReviewStatus { get; init; }
     public string? ClosureBlockReason => TransportOrderClosureRules.GetBlockReason(Status, LatestCmrReviewStatus);
     public bool CanClose => ClosureBlockReason is null;
+    public int? CancelledByUserId { get; init; }
+    public DateTime? CancelledAtUtc { get; init; }
+
     public int? ClosedByUserId { get; init; }
     public DateTime? ClosedAtUtc { get; init; }
 

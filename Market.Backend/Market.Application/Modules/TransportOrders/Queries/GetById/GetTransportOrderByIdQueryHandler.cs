@@ -73,6 +73,18 @@ public sealed class GetTransportOrderByIdQueryHandler(IAppDbContext ctx)
                     .Select(d => (CmrReviewStatus?)d.ReviewStatus)
                     .FirstOrDefault(),
 
+                CancelledByUserId = x.StatusHistories
+                    .Where(h => !h.IsDeleted && h.NewStatus == TransportOrderStatus.Cancelled)
+                    .OrderByDescending(h => h.Id)
+                    .Select(h => (int?)h.ChangedByUserId)
+                    .FirstOrDefault(),
+
+                CancelledAtUtc = x.StatusHistories
+                    .Where(h => !h.IsDeleted && h.NewStatus == TransportOrderStatus.Cancelled)
+                    .OrderByDescending(h => h.Id)
+                    .Select(h => (DateTime?)DateTime.SpecifyKind(h.ChangedAtUtc, DateTimeKind.Utc))
+                    .FirstOrDefault(),
+
                 ClosedByUserId = x.StatusHistories
                     .Where(h => !h.IsDeleted && h.NewStatus == TransportOrderStatus.Closed)
                     .OrderByDescending(h => h.Id)
