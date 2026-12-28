@@ -72,6 +72,8 @@ export interface GetTransportOrderByIdQueryDto
   closureBlockReason: string | null;
   closedByUserId: number | null;
   closedAtUtc: string | null;
+  cancelledByUserId: number | null;
+  cancelledAtUtc: string | null;
 
   loadingLatitude: number | null;
   loadingLongitude: number | null;

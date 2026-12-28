@@ -72,6 +72,9 @@
           @if (canAssign(order.status)) {
             <button mat-button type="button" (click)="openAssignment(order)" [disabled]="isOrderActionBlocked">Dodijeli resurse</button>
           }
+          @if (canCancel(order.status)) {
+            <button mat-button type="button" (click)="cancelOrder(order)" [disabled]="isOrderActionBlocked">Otkaži nalog</button>
+          }
         </div></td></ng-container>
       <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
       <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
@@ -83,6 +86,7 @@
   <app-fit-paginator-bar [vm]="this" />
 
   @if (isPlanning) { <p role="status">Planiranje naloga...</p> }
+  @if (isCancelling && !editorOpen) { <p role="status">Otkazivanje naloga...</p> }
   @if (assignmentOrder; as order) {
     <app-resource-assignment [order]="order" [isSaving]="isAssigning || isLoadingDetails"
       [errorMessage]="assignmentError" (assignmentConfirmed)="assignResources($event)" (cancelled)="closeAssignment()" />
@@ -199,28 +203,40 @@
                 {{ isSaving ? 'Čuvanje...' : 'Sačuvaj nalog' }}
               </button>
             }
-            <button mat-button type="button" (click)="closeEditor()" [disabled]="isSaving || isLoadingDetails || isClosing || refreshingClosure">
+            <button mat-button type="button" (click)="closeEditor()" [disabled]="isSaving || isLoadingDetails || isClosing || isCancelling || refreshingClosure">
               {{ readOnly ? 'Zatvori pregled' : 'Odustani' }}
             </button>
           </div>
         </form>
         @if (selectedOrder && !isLoadingDetails) {
           <app-cmr-documents #cmr [transportOrderId]="selectedOrder.id" [transportStatus]="selectedOrder.status"
-            (reviewFinished)="refreshClosure(selectedOrder.id)" />
+            (reviewFinished)="refreshOrder(selectedOrder.id)" />
           @if (auth.isOwner() || auth.isDispatcher()) {
             <app-transport-expenses [orderId]="selectedOrder.id"
               [closed]="selectedOrder.status === TransportOrderStatus.Closed" />
             <section class="closure">
-              @if (isClosing || refreshingClosure) {
+              @if (isClosing || isCancelling || refreshingClosure) {
                 <mat-progress-bar mode="indeterminate" aria-label="Provjera statusa naloga" />
               }
               @if (closureError) {
                 <p class="error" role="alert">{{ closureError }}</p>
-                <button mat-button type="button" (click)="refreshClosure(selectedOrder.id)">Pokušaj ponovo</button>
+                <button mat-button type="button" (click)="refreshOrder(selectedOrder.id)">Pokušaj ponovo</button>
               } @else {
                 <p>Posljednji CMR: {{ selectedOrder.latestCmrReviewStatus === null
                   ? 'Nije dostavljen' : cmr.getReviewStatusLabel(selectedOrder.latestCmrReviewStatus) }}</p>
-                @if (selectedOrder.status === TransportOrderStatus.Completed) {
+                @if (canCancel(selectedOrder.status)) {
+                  <button mat-flat-button type="button" (click)="cancelOrder(selectedOrder)"
+                    [disabled]="isCancelling || refreshingClosure">
+                    <mat-icon>cancel</mat-icon>Otkaži nalog
+                  </button>
+                } @else if (selectedOrder.status === TransportOrderStatus.Cancelled) {
+                  <p role="status"><strong>Otkazan</strong>
+                    @if (selectedOrder.cancelledAtUtc) { · {{ cmr.formatDate(selectedOrder.cancelledAtUtc) }} (Sarajevo) }
+                  </p>
+                  @if (selectedOrder.cancelledByUserId; as userId) {
+                    <p>Nalog otkazao: {{ auth.currentUser()?.userId === userId ? auth.currentUser()?.email : 'Korisnik #' + userId }}</p>
+                  }
+                } @else if (selectedOrder.status === TransportOrderStatus.Completed) {
                   @if (!selectedOrder.canClose && selectedOrder.closureBlockReason) {
                     <p class="notice" role="status">{{ selectedOrder.closureBlockReason }}</p>
                   }

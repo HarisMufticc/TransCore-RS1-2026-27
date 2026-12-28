@@ -1,6 +1,7 @@
 using Market.Application.Modules.TransportOrders.Queries.CalculateRoute;
 using Market.Application.Modules.TransportOrders.Commands.Create;
 using Market.Application.Modules.TransportOrders.Commands.Update;
+using Market.Application.Modules.TransportOrders.Commands.Cancel;
 using Market.Application.Modules.TransportOrders.Commands.Close;
 using Market.Application.Modules.TransportOrders.Commands.Plan;
 using Market.Application.Modules.TransportOrders.Commands.Assign;
@@ -82,6 +83,13 @@ public sealed class TransportOrdersController(ISender sender)
 
         await sender.Send(command, ct);
 
+        return NoContent();
+    }
+
+    [HttpPost("{id:int}/cancel")]
+    public async Task<IActionResult> Cancel(int id, CancellationToken ct)
+    {
+        await sender.Send(new CancelTransportOrderCommand { Id = id }, ct);
         return NoContent();
     }
 
